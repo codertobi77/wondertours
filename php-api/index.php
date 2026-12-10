@@ -92,7 +92,12 @@ if (!is_string($path) || $path === '') {
 // pour les méthodes mutantes, si un Origin est présent (toujours le cas pour
 // un navigateur), son hôte doit être celui du site (app_url) ou de la requête.
 // Absent = client non-navigateur (curl, tests) : autorisé.
-if (in_array($method, ['POST', 'PATCH', 'PUT', 'DELETE'], true)) {
+// Exemption : POST /api/auth/login — la page de connexion doit rester
+// accessible quel que soit le domaine servant le frontend (prévisualisations
+// Vercel, domaines alternes) ; le login CSRF n'a pas d'état authentifié
+// préexistant à exploiter ici.
+$isLoginPath = rtrim($path, '/') === '/api/auth/login';
+if (!$isLoginPath && in_array($method, ['POST', 'PATCH', 'PUT', 'DELETE'], true)) {
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     if (is_string($origin) && $origin !== '') {
         $originHost = parse_url($origin, PHP_URL_HOST);
