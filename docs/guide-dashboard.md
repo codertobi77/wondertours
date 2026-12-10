@@ -403,7 +403,7 @@ Le menu **Paramètres** regroupe les informations affichées sur le site public 
 
 | Groupe | Champs |
 |--------|--------|
-| **Informations du site** | Nom du site, Description |
+| **Informations du site** | Nom du site, Description (FR), Description — anglais |
 | **Informations de contact** | Email, Téléphone, Adresse |
 | **Réseaux sociaux** | Facebook, Instagram, YouTube, WhatsApp |
 | **Biographie du fondateur** | Biographie — français, Biographie — anglais |

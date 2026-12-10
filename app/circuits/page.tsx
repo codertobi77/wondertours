@@ -48,10 +48,12 @@ export default async function CircuitsPage() {
             circuits={circuits}
             categories={categories.map((category) => ({
               name: category.name,
+              nameEn: category.nameEn,
               slug: category.slug,
             }))}
             destinations={destinations.map((destination) => ({
               name: destination.name,
+              nameEn: destination.nameEn,
               slug: destination.slug,
             }))}
           />

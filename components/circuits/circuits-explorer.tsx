@@ -12,6 +12,7 @@ import type { ApiCircuit, ApiCategory, ApiDestination } from "@/lib/api-types";
 
 interface Option {
   name: string;
+  nameEn?: string | null;
   slug: string;
 }
 
@@ -68,12 +69,12 @@ export function CircuitsExplorer({
         if (catRes.ok) {
           const data = await catRes.json();
           const items = Array.isArray(data?.items) ? data.items : (Array.isArray(data) ? data : []);
-          setCategories(items.map((c: ApiCategory) => ({ name: c.name, slug: c.slug })));
+          setCategories(items.map((c: ApiCategory) => ({ name: c.name, nameEn: c.nameEn, slug: c.slug })));
         }
         if (destRes.ok) {
           const data = await destRes.json();
           const items = Array.isArray(data?.items) ? data.items : (Array.isArray(data) ? data : []);
-          setDestinations(items.map((d: ApiDestination) => ({ name: d.name, slug: d.slug })));
+          setDestinations(items.map((d: ApiDestination) => ({ name: d.name, nameEn: d.nameEn, slug: d.slug })));
         }
       } catch {
         // repli sur les données embarquées au build
@@ -208,7 +209,7 @@ export function CircuitsExplorer({
                       : "bg-gray-100 text-text hover:bg-amber-100 hover:text-amber-700"
                   }`}
                 >
-                  {category.name}
+                  {isFr ? category.name : category.nameEn || category.name}
                 </button>
               ))}
             </div>
@@ -240,7 +241,7 @@ export function CircuitsExplorer({
                       : "bg-gray-100 text-text hover:bg-amber-100 hover:text-amber-700"
                   }`}
                 >
-                  {destination.name}
+                  {isFr ? destination.name : destination.nameEn || destination.name}
                 </button>
               ))}
             </div>

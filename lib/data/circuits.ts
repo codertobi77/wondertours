@@ -2,6 +2,7 @@ export interface Circuit {
   id: string;
   slug: string;
   title: string;
+  subtitle?: string;
   destination: string;
   /** Un circuit peut appartenir à plusieurs catégories (m-n). */
   categories: string[];
@@ -18,6 +19,7 @@ export interface Circuit {
   gallery?: string[];
   // Traductions anglaises optionnelles (repli FR si absentes).
   titleEn?: string;
+  subtitleEn?: string;
   destinationEn?: string;
   categoriesEn?: string[];
   durationEn?: string;

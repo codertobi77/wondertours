@@ -21,7 +21,9 @@ import type { Testimonial } from "@/lib/data/testimonials";
 interface ServiceVM {
   id: string;
   title: string;
+  titleEn?: string;
   description: string;
+  descriptionEn?: string;
   icon: string;
   href: string;
 }
@@ -29,6 +31,7 @@ interface ServiceVM {
 interface DestinationVM {
   id: string;
   name: string;
+  nameEn?: string | null;
 }
 
 interface HomeContentProps {
@@ -207,7 +210,7 @@ export function HomeContent({
                   key={destination.id}
                   className="px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-white"
                 >
-                  {destination.name}
+                  {isFr ? destination.name : destination.nameEn || destination.name}
                 </span>
               ))}
             </div>

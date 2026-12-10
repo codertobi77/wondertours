@@ -85,6 +85,8 @@ export function toCircuitVM(
     slug: circuit.slug,
     title: circuit.title,
     titleEn: circuit.titleEn ?? undefined,
+    subtitle: circuit.subtitle ?? undefined,
+    subtitleEn: circuit.subtitleEn ?? undefined,
     destination: circuit.destination?.name ?? "Bénin",
     destinationEn: circuit.destination?.nameEn ?? undefined,
     categories: categories.map((category) => category.name),

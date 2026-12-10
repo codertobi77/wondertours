@@ -20,6 +20,7 @@ export function CircuitDetailContent({ circuit }: CircuitDetailContentProps) {
   const { currency: selectedCurrency, convert } = useCurrency();
 
   const title = isFr ? circuit.title : circuit.titleEn || circuit.title;
+  const subtitle = isFr ? circuit.subtitle : circuit.subtitleEn || circuit.subtitle;
   const categories = isFr
     ? circuit.categories
     : circuit.categoriesEn || circuit.categories;
@@ -99,6 +100,9 @@ export function CircuitDetailContent({ circuit }: CircuitDetailContentProps) {
           <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4">
             {title}
           </h1>
+          {subtitle && (
+            <p className="text-white/90 text-lg mb-4 max-w-3xl">{subtitle}</p>
+          )}
           <div className="flex flex-wrap gap-6 text-white">
             <div className="flex items-center">
               <Clock className="w-5 h-5 mr-2" />

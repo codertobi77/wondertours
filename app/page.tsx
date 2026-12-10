@@ -38,13 +38,16 @@ export default async function Home() {
       services={services.map((service) => ({
         id: service.id,
         title: service.title,
+        titleEn: service.titleEn,
         description: service.description,
+        descriptionEn: service.descriptionEn,
         icon: service.icon,
         href: service.href,
       }))}
       destinations={destinations.map((destination) => ({
         id: destination.id,
         name: destination.name,
+        nameEn: destination.nameEn,
       }))}
     />
   );

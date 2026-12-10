@@ -12,6 +12,7 @@ import type { BlogPost } from "@/lib/data/blog";
 interface BlogCategoryVM {
   id: string;
   name: string;
+  nameEn?: string | null;
   slug: string;
 }
 
@@ -64,7 +65,7 @@ export function BlogPageContent({ categories, posts }: BlogPageContentProps) {
                     : "bg-gray-100 text-text hover:bg-gray-200"
                 )}
               >
-                {category.name}
+                {isFr ? category.name : category.nameEn || category.name}
               </Link>
             ))}
           </div>

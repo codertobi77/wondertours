@@ -117,12 +117,13 @@ export async function getBlogPost(slug: string): Promise<StaticBlogPost | null> 
 
 /** Catégories de blog actives (tri sortOrder puis nom). */
 export async function getBlogCategories(): Promise<
-  { id: string; name: string; slug: string }[]
+  { id: string; name: string; nameEn?: string | null; slug: string }[]
 > {
   const items = await fetchPage<ApiBlogCategory>("/api/blog-categories");
   return items.map((category) => ({
     id: category.id,
     name: category.name,
+    nameEn: category.nameEn,
     slug: category.slug,
   }));
 }
@@ -223,6 +224,7 @@ export async function getPublicSettings(): Promise<Record<string, string>> {
 export interface FooterData {
   siteName: string;
   siteDescription: string;
+  siteDescriptionEn: string;
   contactEmail: string;
   contactPhone: string;
   contactAddress: string;
@@ -243,6 +245,7 @@ export async function getFooterData(): Promise<FooterData> {
   return {
     siteName: settings.site_name ?? SITE_CONFIG.name,
     siteDescription: settings.site_description ?? SITE_CONFIG.description,
+    siteDescriptionEn: settings.site_description_en ?? SITE_CONFIG.descriptionEn,
     contactEmail: settings.contact_email ?? SITE_CONFIG.contact.email,
     contactPhone: settings.contact_phone ?? SITE_CONFIG.contact.phone,
     contactAddress: settings.contact_address ?? SITE_CONFIG.contact.address,

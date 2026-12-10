@@ -23,6 +23,7 @@ export function CircuitDetailModal({ isOpen, onClose, circuit }: CircuitDetailMo
   // Champs FR avec repli automatique sur la traduction EN (ou
   // inversement) quand la colonne En n'est pas renseignée en base.
   const title = isFr ? circuit.title : circuit.titleEn || circuit.title;
+  const subtitle = isFr ? circuit.subtitle : circuit.subtitleEn || circuit.subtitle;
   const categories = isFr
     ? circuit.categories
     : circuit.categoriesEn || circuit.categories;
@@ -64,6 +65,9 @@ export function CircuitDetailModal({ isOpen, onClose, circuit }: CircuitDetailMo
           <h2 className="font-heading text-2xl md:text-3xl font-bold text-white mb-2">
             {title}
           </h2>
+          {subtitle && (
+            <p className="text-white/90 text-sm mb-3 max-w-xl">{subtitle}</p>
+          )}
           <div className="flex flex-wrap gap-4 text-white text-sm">
             <div className="flex items-center">
               <Clock className="w-4 h-4 mr-1" />

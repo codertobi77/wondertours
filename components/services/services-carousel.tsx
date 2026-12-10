@@ -11,7 +11,9 @@ interface ServicesCarouselProps {
   services: ReadonlyArray<{
     id: string;
     title: string;
+    titleEn?: string;
     description: string;
+    descriptionEn?: string;
     icon: string;
     href: string;
   }>;
@@ -43,8 +45,8 @@ export function ServicesCarousel({ services }: ServicesCarouselProps) {
         {services.map((service) => (
           <ServiceCard
             key={service.id}
-            title={service.title}
-            description={service.description}
+            title={isFr ? service.title : service.titleEn || service.title}
+            description={isFr ? service.description : service.descriptionEn || service.description}
             icon={service.icon}
             href={service.href}
           />
@@ -68,8 +70,8 @@ export function ServicesCarousel({ services }: ServicesCarouselProps) {
             {getCurrentServices().map((service) => (
               <ServiceCard
                 key={service.id}
-                title={service.title}
-                description={service.description}
+                title={isFr ? service.title : service.titleEn || service.title}
+                description={isFr ? service.description : service.descriptionEn || service.description}
                 icon={service.icon}
                 href={service.href}
               />

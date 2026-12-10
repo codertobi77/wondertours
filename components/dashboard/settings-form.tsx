@@ -27,6 +27,7 @@ const FIELD_GROUPS: { title: string; fields: SettingField[] }[] = [
     fields: [
       { key: "site_name", label: "Nom du site", icon: Globe },
       { key: "site_description", label: "Description", multiline: true },
+      { key: "site_description_en", label: "Description — anglais", multiline: true },
     ],
   },
   {
@@ -147,6 +148,14 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
                   )}
                 </div>
               ))}
+              {group.title === "Informations du site" && (
+                <TranslateButton
+                  fields={{ site_description: values.site_description ?? "" }}
+                  onTranslated={(texts) =>
+                    update("site_description_en", texts.site_description ?? "")
+                  }
+                />
+              )}
               {group.title === "Biographie du fondateur" && (
                 <TranslateButton
                   fields={{ founder_bio_fr: values.founder_bio_fr ?? "" }}

@@ -30,7 +30,8 @@ final class SettingsApi
     public static function list(): never
     {
         Auth::requireSession();
-        $rows = Db::all('SELECT * FROM settings ORDER BY "key" ASC');
+        $keyCol = Db::driver() === 'pgsql' ? '"key"' : '`key`';
+        $rows = Db::all('SELECT * FROM settings ORDER BY ' . $keyCol . ' ASC');
         Http::ok([
             'items' => array_map(static fn (array $row): array => Serial::setting($row), $rows),
         ]);

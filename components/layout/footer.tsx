@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/language-context";
 interface FooterData {
   siteName: string;
   siteDescription: string;
+  siteDescriptionEn: string;
   contactEmail: string;
   contactPhone: string;
   contactAddress: string;
@@ -29,7 +30,8 @@ export function Footer() {
 
   const [data, setData] = useState<FooterData>({
     siteName: SITE_CONFIG.name,
-    siteDescription: isFr ? SITE_CONFIG.description : SITE_CONFIG.descriptionEn,
+    siteDescription: SITE_CONFIG.description,
+    siteDescriptionEn: SITE_CONFIG.descriptionEn,
     contactEmail: SITE_CONFIG.contact.email,
     contactPhone: SITE_CONFIG.contact.phone,
     contactAddress: SITE_CONFIG.contact.address,
@@ -61,6 +63,7 @@ export function Footer() {
           ...prev,
           siteName: map.site_name ?? prev.siteName,
           siteDescription: map.site_description ?? prev.siteDescription,
+          siteDescriptionEn: map.site_description_en ?? prev.siteDescriptionEn,
           contactEmail: map.contact_email ?? prev.contactEmail,
           contactPhone: map.contact_phone ?? prev.contactPhone,
           contactAddress: map.contact_address ?? prev.contactAddress,
@@ -94,7 +97,7 @@ export function Footer() {
               />
             </div>
             <p className="text-text-secondary text-sm leading-relaxed">
-              {data.siteDescription}
+              {isFr ? data.siteDescription : data.siteDescriptionEn || data.siteDescription}
             </p>
             <div className="flex space-x-4">
               <a

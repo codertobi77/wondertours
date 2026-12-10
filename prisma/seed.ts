@@ -185,6 +185,7 @@ async function main() {
   const settings: Array<{ key: string; value: string; description: string }> = [
     { key: "site_name", value: SITE_CONFIG.name, description: "Nom du site" },
     { key: "site_description", value: SITE_CONFIG.description, description: "Description du site" },
+    { key: "site_description_en", value: SITE_CONFIG.descriptionEn, description: "Description du site (EN)" },
     { key: "site_url", value: SITE_CONFIG.url, description: "URL publique du site" },
     { key: "contact_email", value: SITE_CONFIG.contact.email, description: "Email de contact" },
     { key: "contact_phone", value: SITE_CONFIG.contact.phone, description: "Téléphone de contact" },

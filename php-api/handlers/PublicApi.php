@@ -469,6 +469,7 @@ final class PublicApi
             'founder_bio_en',
             'site_name',
             'site_description',
+            'site_description_en',
             'contact_email',
             'contact_phone',
             'contact_address',
@@ -477,13 +478,14 @@ final class PublicApi
             'social_youtube',
             'whatsapp_number',
         ];
-        $where = 't."key" IN (' . implode(', ', array_fill(0, count($whitelist), '?')) . ')';
+        $keyCol = Db::driver() === 'pgsql' ? '"key"' : '`key`';
+        $where = 't.' . $keyCol . ' IN (' . implode(', ', array_fill(0, count($whitelist), '?')) . ')';
 
         self::paged(
             'SELECT t.* FROM settings t',
             'settings t',
             [$where, $whitelist],
-            't."key" ASC',
+            't.' . $keyCol . ' ASC',
             $page,
             $pageSize,
             static fn (array $row): array => Serial::setting($row)
