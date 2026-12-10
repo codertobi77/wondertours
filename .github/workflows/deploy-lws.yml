@@ -164,7 +164,7 @@ jobs:
 
       # Connexion FTP LWS unique : vérifie la connexion, déploie l'API, le
       # .htaccess racine et fixe les permissions dans la même session.
-      - name: Déployer l'API PHP → api/ (racine FTP = public_html)
+      - name: Déployer l'API PHP → api/ (racine FTP = racine du compte)
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_USER }}
@@ -187,8 +187,8 @@ jobs:
             printf '%s\n' "ls /"
             printf '%s\n' ""
             printf '%s\n' "# 1. Déployer l'API"
-            printf '%s\n' "mirror -R --delete --parallel=1 --verbose=2 -X router-dev.php -X test-connexion.php -X config.example.php -X scripts/ -X 'scripts/*' php-api/ htdocs/api.wondertoursandservices.com/api/"
-            printf '%s\n' "chmod 600 htdocs/api.wondertoursandservices.com/api/config.local.php || true"
+            printf '%s\n' "mirror -R --delete --parallel=1 --verbose=2 -X router-dev.php -X test-connexion.php -X config.example.php -X scripts/ -X 'scripts/*' php-api/ api.wondertoursandservices.com/api/"
+            printf '%s\n' "chmod 600 api.wondertoursandservices.com/api/config.local.php || true"
             printf '%s\n' "quit"
 
           } | lftp -u "$TU","$TP" "$TH"
