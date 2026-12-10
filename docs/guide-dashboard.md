@@ -347,6 +347,9 @@ Boutons par ligne : 🕐 **« En cours »**, ✓ **« Répondre »** (passe en *
 1. Cliquez sur **« Détail »** sur la demande : le message complet s'affiche, suivi du formulaire de réponse (objet pré-rempli « Re: … », modifiable).
 2. Écrivez votre réponse (10 caractères minimum), puis **« Envoyer la réponse »**.
 3. En cas de succès, la demande passe en « Répondue » ; la réponse rapide par email remplace l'usage d'une boîte mail externe. Si le service d'email n'est pas configuré ou si l'envoi échoue, un message d'erreur s'affiche et la demande garde son statut — répondez alors par votre messagerie habituelle à l'adresse du visiteur.
+4. **Visiteur anglophone** : cochez « Traduire en anglais avant l'envoi (DeepL) » pour envoyer une version anglaise traduite automatiquement de votre réponse.
+
+Les emails automatiques envoyés aux visiteurs (confirmation de demande et de réservation) suivent la langue utilisée dans le formulaire du site ; les notifications internes à l'équipe restent en français.
 > 🔒 Comme pour les réservations, la **suppression** d'une demande (🗑) est **réservée aux administrateurs**.
 
 ---

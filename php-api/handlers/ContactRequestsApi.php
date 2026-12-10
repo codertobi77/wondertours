@@ -120,6 +120,7 @@ final class ContactRequestsApi
         $v = Validator::body();
         $v->str('message', 10, 5000);
         $v->optStr('subject', 255);
+        $v->optBool('translateToEn');
         $v->fail();
         $data = $v->d();
 
@@ -135,10 +136,26 @@ final class ContactRequestsApi
             $subject = 'Re: ' . $subject;
         }
 
+        // Traduction DeepL optionnelle (case du dashboard) : objet + corps
+        // FR → EN, gabarit anglais. Échec DeepL = repli FR (jamais bloquant).
+        $locale = 'fr';
+        $message = (string) $data['message'];
+        if (!empty($data['translateToEn']) && External::isDeeplConfigured()) {
+            try {
+                $translated = External::translateTexts([$subject, $message], 'en-US', 'fr');
+                $subject = $translated[0];
+                $message = $translated[1];
+                $locale = 'en';
+            } catch (\RuntimeException) {
+                // DeepL indisponible : réponse envoyée en français.
+            }
+        }
+
         $email = MailTemplates::contactReplyEmail([
             'name' => (string) $request['name'],
             'subject' => $subject,
-            'message' => (string) $data['message'],
+            'message' => $message,
+            'locale' => $locale,
         ]);
         $teamEmails = External::getTeamEmails();
         $result = External::sendEmail([

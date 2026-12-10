@@ -27,6 +27,7 @@ export default function ContactPage() {
   const [replySubject, setReplySubject] = useState("");
   const [replyText, setReplyText] = useState("");
   const [replyBusy, setReplyBusy] = useState(false);
+  const [translateToEn, setTranslateToEn] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
 
   function toggleDetail(request: ApiContactRequest) {
@@ -37,6 +38,7 @@ export default function ContactPage() {
     setExpandedId(request.id);
     setReplyText("");
     setReplyError(null);
+    setTranslateToEn(false);
     setReplySubject(
       request.subject ? `Re: ${request.subject}` : "Re: Votre demande de contact"
     );
@@ -55,6 +57,7 @@ export default function ContactPage() {
           body: JSON.stringify({
             subject: replySubject.trim() || undefined,
             message: replyText.trim(),
+            translateToEn: translateToEn || undefined,
           }),
         }
       );
@@ -206,6 +209,15 @@ export default function ContactPage() {
                               placeholder="Votre réponse au visiteur…"
                               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
                             />
+                            <label className="flex items-center gap-2 text-sm text-gray-700">
+                              <input
+                                type="checkbox"
+                                checked={translateToEn}
+                                onChange={(e) => setTranslateToEn(e.target.checked)}
+                                className="rounded"
+                              />
+                              Traduire en anglais avant l’envoi (DeepL)
+                            </label>
                             <div className="flex flex-wrap items-center gap-3">
                               <button
                                 type="button"

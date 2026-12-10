@@ -77,6 +77,7 @@ export default function HotelsPage() {
             ? "Demande de réservation d'hébergement"
             : "Accommodation booking request",
           requestType: "hotel",
+          lang: locale,
           travelDate: formData.arrivalDate,
           travelers: formData.travelers ? Number(formData.travelers) : undefined,
           message: [

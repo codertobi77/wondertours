@@ -506,6 +506,7 @@ final class PublicApi
         $v->optDateOrEmpty('travelDate');
         $v->optNum('travelers', 1, 100, int: true, nullable: false);
         $v->str('message', 10, 5000);
+        $v->enum('lang', ['fr', 'en'], 'fr', nullable: false);
         $v->fail();
         $data = $v->d();
 
@@ -540,6 +541,7 @@ final class PublicApi
         $confirmation = MailTemplates::contactConfirmationEmail([
             'name' => $data['name'],
             'requestType' => $requestType,
+            'locale' => $data['lang'] ?? 'fr',
         ]);
         External::sendEmailSafe([
             'to' => $data['email'],
@@ -601,6 +603,7 @@ final class PublicApi
         $v->optDateOrEmpty('returnDate');
         $v->optNum('participants', 1, 100, int: true, nullable: false);
         $v->optStr('notes', 5000, nullable: false);
+        $v->enum('lang', ['fr', 'en'], 'fr', nullable: false);
         $v->fail();
         $data = $v->d();
 
@@ -664,7 +667,13 @@ final class PublicApi
             'totalPrice' => $booking['totalPrice'],
             'currency' => $booking['currency'],
         ];
-        $confirmation = MailTemplates::bookingConfirmationEmail($emailData);
+        $isEnBooking = (($data['lang'] ?? 'fr') === 'en');
+        $visitorData = $emailData;
+        if ($isEnBooking && $circuit !== null && !empty($circuit['title_en'])) {
+            $visitorData['circuitTitle'] = (string) $circuit['title_en'];
+        }
+        $visitorData['locale'] = $isEnBooking ? 'en' : 'fr';
+        $confirmation = MailTemplates::bookingConfirmationEmail($visitorData);
         External::sendEmailSafe([
             'to' => $booking['customerEmail'],
             'subject' => $confirmation['subject'],

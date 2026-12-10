@@ -28,6 +28,27 @@ final class MailTemplates
         'other' => 'Autre demande',
     ];
 
+    /** Libellés EN des types de demande (emails visiteurs en anglais). */
+    public const REQUEST_TYPE_LABELS_EN = [
+        'circuit' => 'Tour',
+        'stay' => 'Stay',
+        'hotel' => 'Hotel booking',
+        'info' => 'Information request',
+        'other' => 'Other request',
+    ];
+
+    private const BOOKING_STATUS_LABELS_EN = [
+        'pending' => 'pending confirmation',
+        'confirmed' => 'confirmed',
+        'cancelled' => 'cancelled',
+        'completed' => 'completed',
+    ];
+
+    private const EN_MONTHS = [
+        1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April', 5 => 'May', 6 => 'June',
+        7 => 'July', 8 => 'August', 9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December',
+    ];
+
     public const BOOKING_STATUS_LABELS = [
         'pending' => 'en attente de confirmation',
         'confirmed' => 'confirmée',
@@ -73,6 +94,22 @@ final class MailTemplates
     {
         $date = new \DateTimeImmutable($pgDate, new \DateTimeZone('UTC'));
         return $date->format('d') . ' ' . self::FR_MONTHS[(int) $date->format('n')] . ' ' . $date->format('Y');
+    }
+
+    /** Locale de l'email destinataire ('en' → variantes anglaises, défaut 'fr'). */
+    private static function isEn(array $data): bool
+    {
+        return (($data['locale'] ?? 'fr') === 'en');
+    }
+
+    /** Date formatée selon la locale ('en' → « 15 January 2026 »). */
+    private static function formatDateFor(string $date, bool $en): string
+    {
+        if (!$en) {
+            return self::formatDate($date);
+        }
+        $d = new \DateTimeImmutable($date, new \DateTimeZone('UTC'));
+        return $d->format('d') . ' ' . self::EN_MONTHS[(int) $d->format('n')] . ' ' . $d->format('Y');
     }
 
     /**
@@ -156,6 +193,18 @@ final class MailTemplates
      */
     public static function contactConfirmationEmail(array $data): array
     {
+        if (self::isEn($data)) {
+            $typeLabelEn = self::REQUEST_TYPE_LABELS_EN[$data['requestType']] ?? $data['requestType'];
+            return [
+                'subject' => 'We have received your request — Wonder Tours',
+                'html' => self::layout(
+                    'Hello ' . $data['name'] . ',',
+                    '<p style="margin:0 0 16px;line-height:1.6;">Thank you for your message. Your <strong>“' . self::escapeHtml($typeLabelEn) . '”</strong> request has been received.</p>' . "\n"
+                    . '<p style="margin:0 0 16px;line-height:1.6;">Our team will reply within 24 to 48 hours. Thank you for your patience and your interest in our services.</p>' . "\n"
+                    . self::button(self::SITE_URL, 'Discover our tours')
+                ),
+            ];
+        }
         $typeLabel = self::REQUEST_TYPE_LABELS[$data['requestType']] ?? $data['requestType'];
         return [
             'subject' => 'Nous avons bien reçu votre demande — Wonder Tours',
@@ -213,6 +262,17 @@ final class MailTemplates
      */
     public static function contactReplyEmail(array $data): array
     {
+        if (self::isEn($data)) {
+            $bodyEn = '<p style="margin:0 0 16px;line-height:1.6;">Thank you for your message. Here is our team\'s reply:</p>' . "\n"
+                . '<div style="border-left:3px solid #B45309;padding:4px 0 4px 14px;margin:0 0 16px;line-height:1.7;">'
+                . nl2br(self::escapeHtml($data['message']))
+                . '</div>' . "\n"
+                . '<p style="margin:0 0 16px;line-height:1.6;">You can reply directly to this email to continue the conversation.</p>';
+            return [
+                'subject' => $data['subject'],
+                'html' => self::layout('Hello ' . $data['name'] . ',', $bodyEn),
+            ];
+        }
         $body = '<p style="margin:0 0 16px;line-height:1.6;">Merci pour votre message. Voici la réponse de notre équipe :</p>' . "\n"
             . '<div style="border-left:3px solid #B45309;padding:4px 0 4px 14px;margin:0 0 16px;line-height:1.7;">'
             . nl2br(self::escapeHtml($data['message']))
@@ -266,25 +326,41 @@ final class MailTemplates
      */
     public static function bookingConfirmationEmail(array $data): array
     {
+        $en = self::isEn($data);
         $price = self::formatPrice($data['totalPrice'] ?? null, $data['currency']);
+        $typeLabel = $en
+            ? (self::REQUEST_TYPE_LABELS_EN[$data['type']] ?? $data['type'])
+            : (self::REQUEST_TYPE_LABELS[$data['type']] ?? $data['type']);
         $rows = [
-            self::infoRow('Référence', '<strong style="color:#B45309;">' . self::escapeHtml($data['bookingReference']) . '</strong>'),
+            self::infoRow($en ? 'Reference' : 'Référence', '<strong style="color:#B45309;">' . self::escapeHtml($data['bookingReference']) . '</strong>'),
             self::infoRow(
-                'Prestation',
-                self::escapeHtml($data['circuitTitle'] ?? (self::REQUEST_TYPE_LABELS[$data['type']] ?? $data['type']))
+                $en ? 'Service' : 'Prestation',
+                self::escapeHtml($data['circuitTitle'] ?? $typeLabel)
             ),
         ];
         if (!empty($data['travelDate'])) {
-            $rows[] = self::infoRow('Date de départ', self::formatDate($data['travelDate']));
+            $rows[] = self::infoRow($en ? 'Departure date' : 'Date de départ', self::formatDateFor($data['travelDate'], $en));
         }
         if (!empty($data['returnDate'])) {
-            $rows[] = self::infoRow('Date de retour', self::formatDate($data['returnDate']));
+            $rows[] = self::infoRow($en ? 'Return date' : 'Date de retour', self::formatDateFor($data['returnDate'], $en));
         }
         if (!empty($data['participants'])) {
             $rows[] = self::infoRow('Participants', self::escapeHtml((string) $data['participants']));
         }
         if ($price !== null) {
-            $rows[] = self::infoRow('Prix total', self::escapeHtml($price));
+            $rows[] = self::infoRow($en ? 'Total price' : 'Prix total', self::escapeHtml($price));
+        }
+        if ($en) {
+            return [
+                'subject' => 'Booking confirmation ' . $data['bookingReference'],
+                'html' => self::layout(
+                    'Thank you ' . $data['name'] . ', your booking is registered!',
+                    '<p style="margin:0 0 16px;line-height:1.6;">Here is the summary of your request:</p>' . "\n"
+                    . '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">' . implode('', $rows) . '</table>' . "\n"
+                    . '<p style="margin:16px 0 0;line-height:1.6;">Our team will get back to you very soon to confirm the details of your trip.</p>' . "\n"
+                    . self::button(self::SITE_URL . '/circuits', 'View our tours')
+                ),
+            ];
         }
         return [
             'subject' => 'Confirmation de votre réservation ' . $data['bookingReference'],
@@ -349,17 +425,39 @@ final class MailTemplates
      */
     public static function bookingStatusEmail(array $data): array
     {
-        $label = self::BOOKING_STATUS_LABELS[$data['status']] ?? $data['status'];
+        $en = self::isEn($data);
+        $label = $en
+            ? (self::BOOKING_STATUS_LABELS_EN[$data['status']] ?? $data['status'])
+            : (self::BOOKING_STATUS_LABELS[$data['status']] ?? $data['status']);
         $detail = !empty($data['circuitTitle'])
-            ? 'concernant « ' . self::escapeHtml($data['circuitTitle']) . ' »'
+            ? ($en
+                ? ' for “' . self::escapeHtml($data['circuitTitle']) . '”'
+                : 'concernant « ' . self::escapeHtml($data['circuitTitle']) . ' »')
             : '';
-        $messages = [
+        $messages = $en ? [
+            'confirmed' => 'Good news: your booking has been confirmed by our team. We look forward to welcoming you!',
+            'cancelled' => 'Your booking has been cancelled. If you think this is a mistake, please contact us.',
+            'completed' => 'We hope your trip was wonderful. Thank you for travelling with us!',
+            'pending' => 'Your booking is pending confirmation again.',
+        ] : [
             'confirmed' => 'Bonne nouvelle : votre réservation a été confirmée par notre équipe. Au plaisir de vous accueillir !',
             'cancelled' => "Votre réservation a été annulée. Si vous pensez qu'il s'agit d'une erreur, contactez-nous.",
             'completed' => "Nous espérons que votre voyage a été merveilleux. Merci d'avoir voyagé avec nous !",
             'pending' => 'Votre réservation est de nouveau en attente de confirmation.',
         ];
-        $message = $messages[$data['status']] ?? 'Connectez-vous à notre site pour plus de détails.';
+        $message = $messages[$data['status']]
+            ?? ($en ? 'Log in to our website for more details.' : 'Connectez-vous à notre site pour plus de détails.');
+        if ($en) {
+            return [
+                'subject' => 'Your booking ' . $data['bookingReference'] . ' is ' . $label,
+                'html' => self::layout(
+                    'Booking ' . $data['bookingReference'] . ' : ' . $label,
+                    '<p style="margin:0 0 16px;line-height:1.6;">Hello ' . self::escapeHtml($data['name']) . ', the status of your booking' . $detail . ' has been updated.</p>' . "\n"
+                    . '<p style="margin:0 0 16px;line-height:1.6;">' . self::escapeHtml($message) . '</p>' . "\n"
+                    . self::button(self::SITE_URL . '/contact', 'Contact us')
+                ),
+            ];
+        }
         return [
             'subject' => 'Votre réservation ' . $data['bookingReference'] . ' est ' . $label,
             'html' => self::layout(

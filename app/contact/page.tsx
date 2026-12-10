@@ -170,6 +170,7 @@ export default function ContactPage() {
           travelDate: formData.travelDate,
           travelers: formData.travelers ? Number(formData.travelers) : undefined,
           message: formData.message,
+          lang: locale,
         }),
       });
 
