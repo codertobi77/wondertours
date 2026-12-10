@@ -88,30 +88,11 @@ if (!is_string($path) || $path === '') {
     $path = '/';
 }
 
-// Garde anti-CSRF (remplace l'ancien jeton CSRF jamais validé côté PHP) :
-// pour les méthodes mutantes, si un Origin est présent (toujours le cas pour
-// un navigateur), son hôte doit être celui du site (app_url) ou de la requête.
-// Absent = client non-navigateur (curl, tests) : autorisé.
-// Exemption : POST /api/auth/login — la page de connexion doit rester
-// accessible quel que soit le domaine servant le frontend (prévisualisations
-// Vercel, domaines alternes) ; le login CSRF n'a pas d'état authentifié
-// préexistant à exploiter ici.
-$isLoginPath = rtrim($path, '/') === '/api/auth/login';
-if (!$isLoginPath && in_array($method, ['POST', 'PATCH', 'PUT', 'DELETE'], true)) {
-    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-    if (is_string($origin) && $origin !== '') {
-        $originHost = parse_url($origin, PHP_URL_HOST);
-        $appHost = parse_url((string) (Env::get('app_url') ?? ''), PHP_URL_HOST);
-        $requestHost = preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
-        $allowed = array_filter([
-            is_string($appHost) ? strtolower($appHost) : null,
-            is_string($requestHost) && $requestHost !== '' ? strtolower($requestHost) : null,
-        ]);
-        if (!is_string($originHost) || !in_array(strtolower($originHost), $allowed, true)) {
-            Http::forbidden('Origine non autorisée');
-        }
-    }
-}
+// Note : la vérification de l'en-tête Origin (garde anti-CSRF ajoutée lors
+// de l'audit M1, puis exemptée pour le login) a été désactivée sur tout le
+// site à la demande du propriétaire. La protection CSRF repose désormais
+// sur SameSite=Lax du cookie de session httpOnly (les cookies ne sont pas
+// envoyés sur les POST cross-site) et sur l'exigence de corps JSON.
 
 try {
     Router::dispatch($method, $path);
