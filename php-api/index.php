@@ -63,6 +63,7 @@ Router::get('/api/exchange-rates', [PublicApi::class, 'exchangeRates']);
 Router::post('/api/contact', [PublicApi::class, 'contact']);
 Router::post('/api/bookings', [PublicApi::class, 'bookings']);
 Router::post('/api/testimonials', [PublicApi::class, 'createTestimonial']);
+Router::post('/api/translate', [PublicApi::class, 'translatePublic']);
 
 // Authentification dashboard (cookie wt_session) : login/logout,
 // forgot/reset + GET /api/auth/me — garde client du frontend statique.

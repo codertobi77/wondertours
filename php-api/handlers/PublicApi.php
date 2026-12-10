@@ -10,6 +10,7 @@ use WT\External;
 use WT\Http;
 use WT\MailTemplates;
 use WT\Model;
+use WT\RateLimiter;
 use WT\Schemas;
 use WT\Serial;
 use WT\Validator;
@@ -260,6 +261,57 @@ final class PublicApi
         );
     }
 
+    /** IP du client (dernier X-Forwarded-For, comme AuthApi). */
+    private static function clientIp(): string
+    {
+        $forwarded = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? null;
+        if (is_string($forwarded) && $forwarded !== '') {
+            $parts = array_map('trim', explode(',', $forwarded));
+            $ip = end($parts);
+            if (is_string($ip) && $ip !== '') {
+                return $ip;
+            }
+        }
+        return (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    }
+
+    /**
+     * POST /api/translate — traduction publique à la demande (bouton
+     * « Traduire » du formulaire de témoignage), rate-limitée par IP.
+     * Même contrat que le endpoint dashboard (DeepL), sans session.
+     */
+    public static function translatePublic(): never
+    {
+        $limiter = new RateLimiter('public_translate', 10, 900);
+        if (!$limiter->check(self::clientIp())) {
+            Http::json(['error' => 'Trop de tentatives. Réessayez plus tard.'], 429);
+        }
+        $v = Validator::body();
+        $v->texts('texts');
+        $v->reqEnum('targetLocale', ['fr', 'en']);
+        $v->enum('sourceLocale', ['fr', 'en']);
+        $v->fail();
+        $data = $v->d();
+
+        if (!External::isDeeplConfigured()) {
+            Http::serviceUnavailable("DeepL n'est pas configuré : définissez DEEPL_API_KEY (serveur)");
+        }
+        $texts = $data['texts'];
+        $targetLang = (($data['targetLocale'] ?? 'en') === 'en') ? 'en-US' : 'fr';
+        $source = $data['sourceLocale'] ?? null;
+        try {
+            $translated = External::translateTexts(array_values($texts), $targetLang, $source);
+        } catch (\RuntimeException) {
+            Http::serverError('Échec de la traduction');
+        }
+        $out = [];
+        $i = 0;
+        foreach (array_keys($texts) as $key) {
+            $out[$key] = $translated[$i++];
+        }
+        Http::ok(['texts' => $out]);
+    }
+
     /**
      * POST /api/testimonials — témoignage laissé par un visiteur depuis
      * le site public. Publication immédiate (defaults base : isActive=true,
@@ -291,17 +343,25 @@ final class PublicApi
         $original = $data['text'];
         $lang = $data['lang'] ?? 'fr';
         $textEn = null;
+        // Traduction éventuellement fournie par le bouton « Traduire » du
+        // formulaire : elle prime sur la traduction serveur ci-dessous.
+        $clientEn = isset($data['textEn']) && is_string($data['textEn']) && trim($data['textEn']) !== '' ? trim($data['textEn']) : null;
+        $clientFr = isset($data['textFr']) && is_string($data['textFr']) && trim($data['textFr']) !== '' ? trim($data['textFr']) : null;
         if ($lang === 'en') {
             // Visiteur anglophone : le texte EN va en textEn, la colonne
-            // FR reçoit la traduction (repli = texte original si échec).
+            // FR reçoit la traduction (bouton ou DeepL ; repli = original).
             $textEn = $original;
-            if (External::isDeeplConfigured()) {
+            if ($clientFr !== null) {
+                $data['text'] = $clientFr;
+            } elseif (External::isDeeplConfigured()) {
                 try {
                     $data['text'] = External::translateTexts([$original], 'fr', 'en-US')[0];
                 } catch (\RuntimeException $e) {
                     $data['text'] = $original;
                 }
             }
+        } elseif ($clientEn !== null) {
+            $textEn = $clientEn;
         } elseif (External::isDeeplConfigured()) {
             // Visiteur francophone : traduction EN best effort pour textEn.
             try {

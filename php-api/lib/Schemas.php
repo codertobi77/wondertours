@@ -177,6 +177,10 @@ final class Schemas
         $v->optStr('country', 100);
         $v->reqInt('rating', 1, 5);
         $v->str('text', 10, 5000);
+        // Traduction éventuelle fournie par le bouton « Traduire » du
+        // formulaire (sinon DeepL côté handler, best effort).
+        $v->optStr('textEn', 5000);
+        $v->optStr('textFr', 5000);
         // Langue du texte saisi par le visiteur (défaut fr) : pilote la
         // traduction automatique DeepL côté handler (text/textEn).
         $v->enum('lang', ['fr', 'en'], 'fr');

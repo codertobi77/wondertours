@@ -5,7 +5,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Star, Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { Star, Send, CheckCircle, AlertCircle, Loader2, Languages } from "lucide-react";
 import { useLanguage } from "@/contexts/language-context";
 
 interface PublicTestimonialFormProps {
@@ -26,8 +26,10 @@ export function PublicTestimonialForm({
     country: "",
     rating: 5,
     text: "",
-    textEn: "",
   });
+  const [translatedText, setTranslatedText] = useState("");
+  const [translating, setTranslating] = useState(false);
+  const [translateError, setTranslateError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,6 +37,41 @@ export function PublicTestimonialForm({
 
   function update<K extends keyof typeof form>(key: K, value: typeof form[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+    // Toute modification du texte invalide la traduction affichée.
+    if (key === "text") setTranslatedText("");
+  }
+
+  async function handleTranslate() {
+    if (form.text.trim().length < 10 || translating) return;
+    setTranslating(true);
+    setTranslateError(null);
+    try {
+      const targetLocale = locale === "fr" ? "en" : "fr";
+      const response = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          texts: { text: form.text.trim() },
+          targetLocale,
+          sourceLocale: locale,
+        }),
+      });
+      if (!response.ok) {
+        setTranslateError(tf.translateError);
+        return;
+      }
+      const data = await response.json().catch(() => null);
+      const translated = data?.texts?.text;
+      if (typeof translated === "string" && translated.trim()) {
+        setTranslatedText(translated);
+      } else {
+        setTranslateError(tf.translateError);
+      }
+    } catch {
+      setTranslateError(tf.translateError);
+    } finally {
+      setTranslating(false);
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -58,7 +95,9 @@ export function PublicTestimonialForm({
           country: form.country || null,
           rating: form.rating,
           text: form.text,
-          textEn: form.textEn || null,
+          lang: locale,
+          ...(locale === "fr" && translatedText ? { textEn: translatedText } : {}),
+          ...(locale === "en" && translatedText ? { textFr: translatedText } : {}),
           circuitId: circuitId || null,
         }),
       });
@@ -78,7 +117,9 @@ export function PublicTestimonialForm({
   }
 
   function resetForm() {
-    setForm({ name: "", country: "", rating: 5, text: "", textEn: "" });
+    setForm({ name: "", country: "", rating: 5, text: "" });
+    setTranslatedText("");
+    setTranslateError(null);
     setStep("form");
     setError(null);
   }
@@ -155,13 +196,30 @@ export function PublicTestimonialForm({
                 minLength={10}
               />
 
-              <Textarea
-                label={tf.textEnLabel}
-                rows={5}
-                placeholder={tf.textEnPlaceholder}
-                value={form.textEn}
-                onChange={(e) => update("textEn", e.target.value)}
-              />
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => void handleTranslate()}
+                  disabled={translating || busy || form.text.trim().length < 10}
+                  className="inline-flex items-center gap-2 border border-amber-600 text-amber-700 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-amber-50 disabled:opacity-50"
+                >
+                  <Languages className="w-4 h-4" />
+                  {translating ? tf.translating : tf.translateButton}
+                </button>
+                {translateError && (
+                  <p className="text-xs text-red-600">{translateError}</p>
+                )}
+                {translatedText && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      {tf.translationLabel}
+                    </label>
+                    <div className="border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-700 bg-gray-50 whitespace-pre-wrap">
+                      {translatedText}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             <Button type="submit" disabled={busy} className="w-full" size="lg">
