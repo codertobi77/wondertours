@@ -19,7 +19,7 @@ final class Env
 {
     private const DEFAULTS = [
         'app_url' => 'https://wondertoursandservices.com',
-        'mail_from' => 'Wonder Tours <onboarding@resend.dev>',
+        'mail_from' => 'Wonder Tours <contact@wondertoursandservices.com>',
         'mail_team_email' => 'contact@wondertoursandservices.com',
         'timezone' => 'UTC',
     ];

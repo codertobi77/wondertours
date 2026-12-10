@@ -24,7 +24,7 @@ final class External
     /** Expéditeur (MAIL_FROM) — défaut identique à mailer.ts. */
     public static function getMailFrom(): string
     {
-        return Env::get('mail_from') ?? 'Wonder Tours <onboarding@resend.dev>';
+        return Env::get('mail_from') ?? 'Wonder Tours <contact@wondertoursandservices.com>';
     }
 
     /** Destinataires des notifications internes (MAIL_TEAM_EMAIL, séparées par des virgules). */

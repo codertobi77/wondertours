@@ -340,7 +340,13 @@ Colonnes : **Contact** (nom + email), **Sujet**, **Type**, **Reçue le**, **Stat
 
 Boutons par ligne : 🕐 **« En cours »**, ✓ **« Répondre »** (passe en *Répondue*), 📦 **« Clôturer »**.
 
-> 📧 Contrairement aux réservations, **aucun email n'est envoyé au visiteur** lors d'un changement de statut ici : le statut est un suivi interne. C'est à vous de répondre par email ou téléphone — pensez à respecter le délai de 24-48 h promis par l'accusé de réception.
+> 📧 Le changement de statut seul n'envoie **aucun email** au visiteur. Pour répondre, utilisez le formulaire **« Répondre par email »** dans le détail d'une demande : l'email part directement au visiteur depuis `contact@wondertoursandservices.com` et la demande passe en « Répondue ». Pensez au délai de 24-48 h promis par l'accusé de réception.
+
+### Répondre depuis le dashboard
+
+1. Cliquez sur **« Détail »** sur la demande : le message complet s'affiche, suivi du formulaire de réponse (objet pré-rempli « Re: … », modifiable).
+2. Écrivez votre réponse (10 caractères minimum), puis **« Envoyer la réponse »**.
+3. En cas de succès, la demande passe en « Répondue » ; la réponse rapide par email remplace l'usage d'une boîte mail externe. Si le service d'email n'est pas configuré ou si l'envoi échoue, un message d'erreur s'affiche et la demande garde son statut — répondez alors par votre messagerie habituelle à l'adresse du visiteur.
 > 🔒 Comme pour les réservations, la **suppression** d'une demande (🗑) est **réservée aux administrateurs**.
 
 ---
@@ -441,6 +447,7 @@ Tous les emails ci-dessous sont envoyés « au mieux » : si le service d'envoi 
 | Demande de contact envoyée sur le site public | Visiteur | « Nous avons bien reçu votre demande — Wonder Tours » |
 | Demande de contact envoyée sur le site public | Équipe (réponse dirigée vers le visiteur) | « [Contact] {type} — {nom} » |
 | Changement de statut d'une demande de contact (dashboard) | — | Aucun email (suivi interne) |
+| **Réponse à une demande (dashboard, bouton « Envoyer la réponse »)** | Visiteur | Objet « Re: … » — la demande passe ensuite en « Répondue » |
 | Témoignage laissé par un visiteur (site public) | Équipe | « [Témoignage] {nom} — {note}/5 » (avis publié immédiatement) |
 | Création d'un compte (dashboard, admin) | Nouvel utilisateur | « Votre compte Wonder Tours est prêt » (sans mot de passe) |
 | Mot de passe oublié | Utilisateur (si compte actif) | « Réinitialisation de votre mot de passe — Wonder Tours » (lien 60 min, usage unique) |

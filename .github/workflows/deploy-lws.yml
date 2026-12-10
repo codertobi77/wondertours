@@ -127,6 +127,8 @@ jobs:
           DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
           IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GH_PAT }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TEAM_EMAIL: ${{ secrets.MAIL_TEAM_EMAIL }}
           SECURE_COOKIES: "true"
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
@@ -138,6 +140,8 @@ jobs:
           AUTH_SECRET=${AUTH_SECRET}
           APP_URL=${APP_URL}
           RESEND_API_KEY=${RESEND_API_KEY}
+          MAIL_FROM=${MAIL_FROM}
+          MAIL_TEAM_EMAIL=${MAIL_TEAM_EMAIL}
           DEEPL_API_KEY=${DEEPL_API_KEY}
           IMGBB_API_KEY=${IMGBB_API_KEY}
           GITHUB_TOKEN=${GITHUB_TOKEN}

@@ -7,6 +7,7 @@ import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { ContactRowActions } from "@/components/dashboard/row-actions";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
+import { readApiError } from "@/components/dashboard/api-error";
 import { formatDate } from "@/lib/format";
 import type { ApiContactRequest } from "@/lib/api-types";
 
@@ -23,6 +24,52 @@ export default function ContactPage() {
   );
   const [q, setQ] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [replySubject, setReplySubject] = useState("");
+  const [replyText, setReplyText] = useState("");
+  const [replyBusy, setReplyBusy] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
+
+  function toggleDetail(request: ApiContactRequest) {
+    if (expandedId === request.id) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(request.id);
+    setReplyText("");
+    setReplyError(null);
+    setReplySubject(
+      request.subject ? `Re: ${request.subject}` : "Re: Votre demande de contact"
+    );
+  }
+
+  async function sendReply(request: ApiContactRequest) {
+    setReplyBusy(true);
+    setReplyError(null);
+    try {
+      const response = await fetch(
+        `/api/dashboard/contact-requests/${request.id}/reply`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subject: replySubject.trim() || undefined,
+            message: replyText.trim(),
+          }),
+        }
+      );
+      if (!response.ok) {
+        setReplyError(await readApiError(response));
+        return;
+      }
+      setReplyText("");
+      reload();
+    } catch {
+      setReplyError("Erreur réseau");
+    } finally {
+      setReplyBusy(false);
+    }
+  }
 
   const requests = (data?.items ?? []).filter((request) =>
     matchesQuery(q, request.name, request.email, request.subject ?? "")
@@ -126,9 +173,7 @@ export default function ContactPage() {
                           <button
                             type="button"
                             className="text-xs text-amber-700 hover:text-amber-800 underline"
-                            onClick={() =>
-                              setExpandedId(expandedId === request.id ? null : request.id)
-                            }
+                            onClick={() => toggleDetail(request)}
                           >
                             {expandedId === request.id ? "Masquer" : "Détail"}
                           </button>
@@ -144,6 +189,41 @@ export default function ContactPage() {
                             <p><strong>Date de voyage :</strong> {request.travelDate ? formatDate(request.travelDate) : "—"}</p>
                             <p><strong>Voyageurs :</strong> {request.travelers ?? "—"}</p>
                             <p className="md:col-span-2 whitespace-pre-wrap"><strong>Message :</strong> {request.message}</p>
+                          </div>
+                          <div className="mt-4 border-t border-gray-200 pt-4 space-y-3">
+                            <p className="font-medium">Répondre par email</p>
+                            <input
+                              type="text"
+                              value={replySubject}
+                              onChange={(e) => setReplySubject(e.target.value)}
+                              placeholder="Objet"
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            />
+                            <textarea
+                              value={replyText}
+                              onChange={(e) => setReplyText(e.target.value)}
+                              rows={5}
+                              placeholder="Votre réponse au visiteur…"
+                              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            />
+                            <div className="flex flex-wrap items-center gap-3">
+                              <button
+                                type="button"
+                                disabled={replyBusy || replyText.trim().length < 10}
+                                onClick={() => void sendReply(request)}
+                                className="bg-amber-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-amber-700 disabled:opacity-50"
+                              >
+                                {replyBusy ? "Envoi…" : "Envoyer la réponse"}
+                              </button>
+                              {replyError && (
+                                <span className="text-sm text-red-600">{replyError}</span>
+                              )}
+                            </div>
+                            <p className="text-xs text-gray-500">
+                              L’email est envoyé au visiteur depuis
+                              contact@wondertoursandservices.com ; la demande passera
+                              en « Répondue » après un envoi réussi.
+                            </p>
                           </div>
                         </td>
                       </tr>

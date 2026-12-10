@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace WT\Handlers;
 
 use WT\Auth;
+use WT\External;
 use WT\Db;
 use WT\Http;
+use WT\MailTemplates;
 use WT\Router;
 use WT\Serial;
 use WT\Support;
@@ -26,6 +28,7 @@ final class ContactRequestsApi
     {
         Router::get('/api/dashboard/contact-requests', [self::class, 'list']);
         Router::patch('/api/dashboard/contact-requests/{id}/status', [self::class, 'updateStatus']);
+        Router::post('/api/dashboard/contact-requests/{id}/reply', [self::class, 'reply']);
         Router::delete('/api/dashboard/contact-requests/{id}', [self::class, 'delete']);
     }
 
@@ -98,6 +101,61 @@ final class ContactRequestsApi
         if ($updated === null) {
             Http::notFound(); // P2025 : disparue entre la lecture et l'écriture
         }
+        Http::ok(Serial::contactRequest($updated));
+    }
+
+    /**
+     * POST /{id}/reply — réponse par email au visiteur depuis le dashboard
+     * (admin+éditeur). Envoi Resend explicite (pas best effort) : 503 si le
+     * service n'est pas configuré, 502 si l'envoi échoue ; le statut passe à
+     * « answered » uniquement après un envoi réussi.
+     */
+    public static function reply(string $id): never
+    {
+        Auth::requireSession(['admin', 'editor']);
+
+        if (!Support::isUuid($id)) {
+            Http::notFound('Demande introuvable');
+        }
+        $v = Validator::body();
+        $v->str('message', 10, 5000);
+        $v->optStr('subject', 255);
+        $v->fail();
+        $data = $v->d();
+
+        $request = Db::one('SELECT * FROM contact_requests WHERE id = ?', [$id]);
+        if ($request === null) {
+            Http::notFound('Demande introuvable');
+        }
+
+        $subject = isset($data['subject']) && is_string($data['subject']) && trim($data['subject']) !== ''
+            ? trim($data['subject'])
+            : 'Re: ' . ((string) ($request['subject'] ?? '') !== '' ? (string) $request['subject'] : 'Votre demande de contact');
+        if (stripos($subject, 'Re:') !== 0 && stripos($subject, 'Re :') !== 0) {
+            $subject = 'Re: ' . $subject;
+        }
+
+        $email = MailTemplates::contactReplyEmail([
+            'name' => (string) $request['name'],
+            'subject' => $subject,
+            'message' => (string) $data['message'],
+        ]);
+        $teamEmails = External::getTeamEmails();
+        $result = External::sendEmail([
+            'to' => (string) $request['email'],
+            'subject' => $email['subject'],
+            'html' => $email['html'],
+            'replyTo' => $teamEmails[0] ?? External::getMailFrom(),
+        ]);
+        if (!empty($result['skipped'])) {
+            Http::serviceUnavailable("Service d'email non configuré (RESEND_API_KEY manquante)");
+        }
+        if (empty($result['sent'])) {
+            Http::json(['error' => "Échec de l'envoi de l'email"], 502);
+        }
+
+        Db::run("UPDATE contact_requests SET status = 'answered', updated_at = ? WHERE id = ?", [Support::now(), $id]);
+        $updated = Db::one('SELECT * FROM contact_requests WHERE id = ?', [$id]);
         Http::ok(Serial::contactRequest($updated));
     }
 

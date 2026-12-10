@@ -205,6 +205,26 @@ final class MailTemplates
     }
 
     /**
+     * Réponse envoyée par l'équipe depuis le dashboard à une demande de contact
+     * (POST /api/dashboard/contact-requests/{id}/reply).
+     *
+     * @param array{name: string, subject: string, message: string} $data
+     * @return array{subject: string, html: string}
+     */
+    public static function contactReplyEmail(array $data): array
+    {
+        $body = '<p style="margin:0 0 16px;line-height:1.6;">Merci pour votre message. Voici la réponse de notre équipe :</p>' . "\n"
+            . '<div style="border-left:3px solid #B45309;padding:4px 0 4px 14px;margin:0 0 16px;line-height:1.7;">'
+            . nl2br(self::escapeHtml($data['message']))
+            . '</div>' . "\n"
+            . '<p style="margin:0 0 16px;line-height:1.6;">Vous pouvez répondre directement à cet email pour poursuivre l\'échange.</p>';
+        return [
+            'subject' => $data['subject'],
+            'html' => self::layout('Bonjour ' . $data['name'] . ',', $body),
+        ];
+    }
+
+    /**
      * Notification interne envoyée à l'équipe quand un visiteur publie
      * un témoignage depuis le site (POST /api/testimonials).
      *

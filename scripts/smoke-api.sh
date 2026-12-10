@@ -202,6 +202,16 @@ if [ -n "$BOOKING_ID" ]; then
 fi
 if [ -n "$CONTACT_ID" ]; then
   check "PATCH /api/dashboard/contact-requests/[id]/status" 200 "$(curl -s -b "$ADMIN_JAR" -o /dev/null -w '%{http_code}' -X PATCH "$BASE_URL/api/dashboard/contact-requests/$CONTACT_ID/status" -H "Content-Type: application/json" -d '{"status":"answered"}')"
+  # Réponse email depuis le dashboard : 200 si Resend envoie, 502 si l'envoi
+  # échoue côté fournisseur, 503 si le service n'est pas configuré — dans les
+  # trois cas l'endpoint a bien répondu (la livraison réelle dépend de la
+  # configuration Resend, hors contrat API).
+  REPLY_CODE=$(curl -s -b "$ADMIN_JAR" -o /dev/null -w '%{http_code}' -X POST "$BASE_URL/api/dashboard/contact-requests/$CONTACT_ID/reply" -H "Content-Type: application/json" -d '{"message":"Merci pour votre message, nous revenons vers vous très vite."}')
+  if [ "$REPLY_CODE" = "200" ] || [ "$REPLY_CODE" = "502" ] || [ "$REPLY_CODE" = "503" ]; then
+    PASS=$((PASS + 1)); printf "✓ POST /api/dashboard/contact-requests/[id]/reply (%s)\n" "$REPLY_CODE"
+  else
+    FAIL=$((FAIL + 1)); printf "✗ POST /api/dashboard/contact-requests/[id]/reply (attendu 200/502/503, obtenu %s)\n" "$REPLY_CODE" >&2
+  fi
 fi
 
 # ───────────────────── Rôles : éditeur vs admin ─────────────────────
