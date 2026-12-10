@@ -78,6 +78,7 @@ Le menu latéral (bouton ☰ en haut à gauche sur mobile) donne accès à :
 | Contact | Demandes de devis et de contact reçues |
 | Médiathèque | Images du site |
 | Utilisateurs | Comptes de l'équipe (**administrateurs uniquement**, voir §3) |
+| Console | Supervision des services et de leurs seuils (**admin uniquement**) |
 | Paramètres | Coordonnées et informations du site |
 
 En bas du menu, **« ← Retour au site »** ouvre la partie publique.
@@ -96,6 +97,8 @@ En bas du menu, **« ← Retour au site »** ouvre la partie publique.
 ## 3. Administrateur, éditeur, lecteur : qui peut faire quoi
 
 Chaque compte a un rôle, affiché dans le menu utilisateur en haut à droite : **Administrateur**, **Éditeur** ou **Lecteur**.
+
+**Menu « Console » (administrateurs uniquement)** : supervision des services tiers — jauge DeepL (caractères consommés/limite), statut de vérification du domaine Resend et estimation du volume d’e-mails du mois, expiration du nom de domaine (source RDAP), volumes de la médiathèque (imgBB/local), espace disque serveur et date de renouvellement LWS (modifiable sur la page), état Vercel/Aiven quand un token est configuré. Données rafraîchies au plus toutes les 10 minutes ; chaque carte renvoie vers la console du fournisseur pour le détail.
 
 | Action | Administrateur | Éditeur | Lecteur |
 |--------|:---:|:---:|:---:|

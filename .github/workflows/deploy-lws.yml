@@ -129,6 +129,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GH_PAT }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           MAIL_TEAM_EMAIL: ${{ secrets.MAIL_TEAM_EMAIL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          AIVEN_TOKEN: ${{ secrets.AIVEN_TOKEN }}
+          AIVEN_PROJECT: ${{ secrets.AIVEN_PROJECT }}
+          AIVEN_SERVICE: ${{ secrets.AIVEN_SERVICE }}
           SECURE_COOKIES: "true"
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
@@ -142,6 +146,10 @@ jobs:
           RESEND_API_KEY=${RESEND_API_KEY}
           MAIL_FROM=${MAIL_FROM}
           MAIL_TEAM_EMAIL=${MAIL_TEAM_EMAIL}
+          VERCEL_TOKEN=${VERCEL_TOKEN}
+          AIVEN_TOKEN=${AIVEN_TOKEN}
+          AIVEN_PROJECT=${AIVEN_PROJECT}
+          AIVEN_SERVICE=${AIVEN_SERVICE}
           DEEPL_API_KEY=${DEEPL_API_KEY}
           IMGBB_API_KEY=${IMGBB_API_KEY}
           GITHUB_TOKEN=${GITHUB_TOKEN}

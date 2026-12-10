@@ -194,6 +194,7 @@ fi
 for path in circuits destinations categories testimonials services blog blog-categories bookings contact-requests settings stats media users; do
   check "GET /api/dashboard/$path (admin)" 200 "$(curl -s -b "$ADMIN_JAR" -o /dev/null -w '%{http_code}' "$BASE_URL/api/dashboard/$path")"
 done
+check "GET /api/dashboard/console (admin)" 200 "$(curl -s -b "$ADMIN_JAR" -o /dev/null -w '%{http_code}' "$BASE_URL/api/dashboard/console")"
 # (POST /api/dashboard/publish retiré volontairement : plus de bouton
 # « Publier » dans le dashboard — le frontend est redéployé à chaque push.)
 

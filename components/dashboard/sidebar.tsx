@@ -19,6 +19,7 @@ import {
   Settings,
   Image as ImageIcon,
   Users,
+  Gauge,
   X,
 } from "lucide-react";
 
@@ -43,6 +44,7 @@ const navigation: NavItem[] = [
   { name: "Contact", href: "/dashboard/contact", icon: Mail },
   { name: "Médiathèque", href: "/dashboard/media", icon: ImageIcon },
   { name: "Utilisateurs", href: "/dashboard/users", icon: Users, adminOnly: true },
+  { name: "Console", href: "/dashboard/console", icon: Gauge, adminOnly: true },
   { name: "Paramètres", href: "/dashboard/settings", icon: Settings },
 ];
 

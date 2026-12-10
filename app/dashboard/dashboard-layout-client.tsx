@@ -48,7 +48,10 @@ export function DashboardLayoutClient({
       return;
     }
     // Gestion des comptes : admin uniquement.
-    if (session.role !== "admin" && pathname.startsWith("/dashboard/users")) {
+    if (
+      session.role !== "admin" &&
+      (pathname.startsWith("/dashboard/users") || pathname.startsWith("/dashboard/console"))
+    ) {
       router.replace("/dashboard");
     }
   }, [loading, isAuthPage, session, pathname, router]);
