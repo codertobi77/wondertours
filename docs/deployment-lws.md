@@ -5,15 +5,20 @@ Procédure de déploiement de l'**API PHP** (`php-api/`) sur l'hébergement
 
 Le frontend Next.js est déployé séparément sur **Vercel**
 (`https://wondertoursandservices.com`, cf. [`docs/deployment.md`](deployment.md)).
-La base de données est PostgreSQL **Aiven** distante (TLS).
+La base de données est **MySQL/MariaDB** (schéma Prisma `provider = "mysql"`,
+PDO MySQL côté PHP) — le secret `DATABASE_URL` GitHub doit contenir une URL
+`mysql://…` joignable **depuis le serveur LWS** (base LWS du même compte
+recommandée).
 
-**Stratégie** : l'API PHP (zéro dépendance, PDO PostgreSQL) est déployée par FTP
-(lftp) depuis GitHub Actions dans `public_html/api/` sur LWS. Aucune installation
-ni build n'est requis sur le serveur. Les migrations Prisma sont appliquées sur
-Aiven avant chaque déploiement.
+**Stratégie** : l'API PHP (zéro dépendance, PDO MySQL) est déployée par FTP
+(lftp) depuis GitHub Actions dans `api.wondertoursandservices.com/api/`
+(racine FTP = racine du compte, document root du sous-domaine). Aucune
+installation ni build n'est requis sur le serveur. Les migrations Prisma ne
+sont plus appliquées par la CI (retirées le 24 nov. 2026) : appliquer le
+schéma sur la base cible avant le premier déploiement (`bun run db:deploy`).
 
 ```
-htdocs/api.wondertoursandservices.com/
+api.wondertoursandservices.com/   (racine FTP = racine du compte)
 ├── .htaccess            (URLs propres, 404 — document root du sous-domaine)
 ├── api/                 ← php-api/ (API REST)
 │   ├── .htaccess        RewriteBase /api/ → index.php (front controller)
@@ -24,10 +29,12 @@ htdocs/api.wondertoursandservices.com/
 └── uploads/             médiathèque locale (fallback si IMGBB_API_KEY absente)
 ```
 
-- **Base de données** : PostgreSQL **Aiven** (`sslmode=require`) — vérifié sur
-  l'offre réelle : `pdo_pgsql` disponible et sortie TCP vers Aiven (port 12733)
-  ouverte (test `php-api/test-connexion.php`). Le schéma reste géré par **Prisma**
-  (`prisma migrate deploy` en CI) ; le PHP ne fait aucune migration.
+- **Base de données** : MySQL/MariaDB via le secret `DATABASE_URL`
+  (`mysql://utilisateur:motdepasse@hôte:3306/base`). Le PHP construit son DSN
+  PDO MySQL à partir de cette URL (`php-api/lib/Db.php`) : un hôte mort ou un
+  mauvais schéma donne des 500 sur tous les endpoints BDD (les endpoints de
+  validation, eux, répondent 400). Le schéma est géré par **Prisma** ; le PHP
+  ne fait aucune migration.
 - **Sessions** : JWT HS256 dans le cookie `wt_session`, signé avec le même
   `AUTH_SECRET` que le frontend Vercel — les sessions sont compatibles entre
   les deux stacks (proxy Vercel → même origine côté navigateur).
