@@ -67,7 +67,11 @@ final class SettingsApi
     {
         $hasDescription = $entry['hasDescription'];
         $id = Db::uuid();
-        $columns = ['id', '`key`', 'value'];
+        // Dialecte selon le pilote : PostgreSQL (fallback Aiven) → ON CONFLICT
+        // + "key" entre guillemets doubles ; MySQL → ON DUPLICATE KEY UPDATE.
+        $isPgsql = Db::driver() === 'pgsql';
+        $keyCol = $isPgsql ? '"key"' : '`key`';
+        $columns = ['id', $keyCol, 'value'];
         $params = [$id, $entry['key'], $entry['value']];
         if ($hasDescription) {
             $columns[] = 'description';
@@ -76,19 +80,29 @@ final class SettingsApi
         $columns[] = 'updated_at';
         $params[] = Support::now();
 
-        $updateParts = ['value = VALUES(value)'];
-        if ($hasDescription) {
-            $updateParts[] = 'description = VALUES(description)';
+        $placeholders = implode(', ', array_fill(0, count($params), '?'));
+        if ($isPgsql) {
+            $updateParts = ['value = EXCLUDED.value'];
+            if ($hasDescription) {
+                $updateParts[] = 'description = EXCLUDED.description';
+            }
+            $updateParts[] = 'updated_at = EXCLUDED.updated_at';
+            $sql = 'INSERT INTO settings (' . implode(', ', $columns) . ')'
+                . ' VALUES (' . $placeholders . ')'
+                . ' ON CONFLICT ("key") DO UPDATE SET ' . implode(', ', $updateParts);
+        } else {
+            $updateParts = ['value = VALUES(value)'];
+            if ($hasDescription) {
+                $updateParts[] = 'description = VALUES(description)';
+            }
+            $updateParts[] = 'updated_at = VALUES(updated_at)';
+            $sql = 'INSERT INTO settings (' . implode(', ', $columns) . ')'
+                . ' VALUES (' . $placeholders . ')'
+                . ' ON DUPLICATE KEY UPDATE ' . implode(', ', $updateParts);
         }
-        $updateParts[] = 'updated_at = VALUES(updated_at)';
 
-        Db::run(
-            'INSERT INTO settings (' . implode(', ', $columns) . ')'
-            . ' VALUES (' . implode(', ', array_fill(0, count($params), '?')) . ')'
-            . ' ON DUPLICATE KEY UPDATE ' . implode(', ', $updateParts),
-            $params
-        );
-        $row = Db::one('SELECT * FROM settings WHERE `key` = ?', [$entry['key']]);
+        Db::run($sql, $params);
+        $row = Db::one('SELECT * FROM settings WHERE ' . $keyCol . ' = ?', [$entry['key']]);
         return Serial::setting($row ?? []);
     }
 }

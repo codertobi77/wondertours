@@ -5,17 +5,21 @@ declare(strict_types=1);
 namespace WT;
 
 /**
- * Accès PostgreSQL via PDO — URI Aiven (sslmode=require géré par libpq),
- * fuseau horaire de session UTC (rendu déterministe des timestamptz),
- * requêtes préparées natives.
+ * Accès base de données via PDO, pilote selon le schéma de DATABASE_URL :
+ *   - postgres/postgresql/pgsql → pdo_pgsql (Aiven, sslmode de l'URL) ;
+ *   - mysql/mariadb (défaut) → pdo_mysql utf8mb4.
+ * Fuseau de session UTC dans les deux cas (rendu déterministe des dates),
+ * requêtes préparées natives. Le SQL courant est portable entre les deux
+ * dialectes, sauf exceptions explicites (ex. upsert des paramètres).
  *
  * Équivalent PDO des erreurs Prisma :
- *   SQLSTATE 23505 → 409 (P2002, unicité) ; 23503 → 400 (P2003, clé
- *   étrangère) ; ligne absente → 404 (P2025, géré par RETURNING vide).
+ *   unicité → 409 (MySQL 1062 / PG 23505) ; clé étrangère → 400
+ *   (MySQL 1452 / PG 23503) ; ligne absente → 404 (P2025).
  */
 final class Db
 {
     private static ?\PDO $pdo = null;
+    private static ?string $driver = null;
 
     public static function pdo(): \PDO
     {
@@ -29,33 +33,61 @@ final class Db
             throw new \RuntimeException('database_url illisible (schema://user:pass@host:port/base attendu)');
         }
 
-        $query = [];
-        if (isset($parts['query'])) {
-            parse_str($parts['query'], $query);
-        }
+        $scheme = strtolower((string) ($parts['scheme'] ?? 'mysql'));
+        $host = (string) $parts['host'];
+        $dbname = isset($parts['path']) && ltrim($parts['path'], '/') !== '' ? ltrim($parts['path'], '/') : 'mysql';
+        $user = rawurldecode((string) $parts['user']);
+        $pass = isset($parts['pass']) ? rawurldecode((string) $parts['pass']) : '';
 
-        $dsn = sprintf(
-            'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
-            $parts['host'],
-            isset($parts['port']) ? (int) $parts['port'] : 3306,
-            isset($parts['path']) && ltrim($parts['path'], '/') !== '' ? ltrim($parts['path'], '/') : 'mysql'
-        );
-
-        $pdo = new \PDO(
-            $dsn,
-            rawurldecode($parts['user']),
-            isset($parts['pass']) ? rawurldecode($parts['pass']) : '',
-            [
+        if ($scheme === 'postgres' || $scheme === 'postgresql' || $scheme === 'pgsql') {
+            // Fallback Aiven PostgreSQL : piloter en pgsql (sslmode de l'URL,
+            // défaut require). Un DSN mysql vers un port PostgreSQL pend
+            // jusqu'au timeout de connexion (symptôme observé en production).
+            self::$driver = 'pgsql';
+            $query = [];
+            if (isset($parts['query'])) {
+                parse_str((string) $parts['query'], $query);
+            }
+            $sslmode = (string) ($query['sslmode'] ?? 'require');
+            $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s;sslmode=%s', $host, (int) ($parts['port'] ?? 5432), $dbname, $sslmode);
+            $pdo = new \PDO($dsn, $user, $pass, [
                 \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
                 \PDO::ATTR_EMULATE_PREPARES => false,
-                \PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci",
-            ]
-        );
-        // Rendu déterministe des timestamps : toujours en UTC.
-        $pdo->exec("SET time_zone = '+00:00'");
+            ]);
+            $pdo->exec("SET TIME ZONE 'UTC'");
+        } else {
+            self::$driver = 'mysql';
+            $dsn = sprintf(
+                'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+                $host,
+                isset($parts['port']) ? (int) $parts['port'] : 3306,
+                $dbname
+            );
+            $pdo = new \PDO(
+                $dsn,
+                $user,
+                $pass,
+                [
+                    \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+                    \PDO::ATTR_EMULATE_PREPARES => false,
+                    \PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci",
+                ]
+            );
+            // Rendu déterministe des timestamps : toujours en UTC.
+            $pdo->exec("SET time_zone = '+00:00'");
+        }
 
         self::$pdo = $pdo;
         return $pdo;
+    }
+
+    /** Pilote courant ('pgsql' | 'mysql'), déduit du schéma de DATABASE_URL. */
+    public static function driver(): string
+    {
+        if (self::$driver === null) {
+            self::pdo();
+        }
+        return self::$driver ?? 'mysql';
     }
 
     public static function run(string $sql, array $params = []): \PDOStatement
@@ -111,6 +143,13 @@ final class Db
         }
         $sqlstate = is_array($e->errorInfo) ? ($e->errorInfo[0] ?? null) : null;
         $mysqlCode = is_array($e->errorInfo) ? ($e->errorInfo[1] ?? null) : null;
+        // PostgreSQL : 23505 = unicité, 23503 = clé étrangère.
+        if ($sqlstate === '23505') {
+            Http::conflict('Contrainte d\'unicité violée (' . self::uniqueTarget($e) . ')');
+        }
+        if ($sqlstate === '23503') {
+            Http::badRequest('Référence invalide (clé étrangère)');
+        }
         // MySQL 1062 = duplicate entry (contrainte d'unicité)
         if ($mysqlCode === 1062 || $sqlstate === '23000') {
             Http::conflict('Contrainte d\'unicité violée (' . self::uniqueTarget($e) . ')');
