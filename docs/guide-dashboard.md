@@ -269,7 +269,7 @@ Menu **Catégories blog** : cartes avec couleur, slug, badge active/inactive et 
 
 Les témoignages sont les avis des voyageurs, affichés sur le site public. Deux sources :
 
-- **Les visiteurs** laissent un avis depuis la page Témoignages du site (« Partager mon témoignage »). L'avis est **publié immédiatement** (visible sur le site, badge « visible », **pas encore « vérifié »**) et **l'équipe reçoit un email de notification**. Le texte est traduit automatiquement (DeepL) dans l'autre langue quand le service est disponible — un échec de traduction n'empêche jamais la publication.
+- **Les visiteurs** laissent un avis depuis la page Témoignages du site (« Partager mon témoignage »). L'avis est **publié immédiatement** (visible dès la soumission sur le site — page Témoignages et accueil — avec la **date du jour ajoutée automatiquement**, mais **pas encore « vérifié »**) et **l'équipe reçoit un email de notification**. Le texte est traduit automatiquement (DeepL) dans l'autre langue quand le service est disponible — un échec de traduction n'empêche jamais la publication.
 - **Le dashboard ne propose pas de bouton « Nouveau témoignage »** dans la liste : son rôle est la **modération** des avis reçus.
 
 ### La liste et les badges

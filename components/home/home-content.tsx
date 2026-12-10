@@ -12,8 +12,13 @@ import { BlogCard } from "@/components/blog/blog-card";
 import { Button } from "@/components/ui/button";
 import { WHY_CHOOSE_US } from "@/lib/constants";
 import { useLanguage } from "@/contexts/language-context";
-import { useState } from "react";
-import { PublicTestimonialForm } from "@/components/testimonials/public-testimonial-form";
+import { useEffect, useState } from "react";
+import {
+  PublicTestimonialForm,
+  TESTIMONIAL_CREATED_EVENT,
+} from "@/components/testimonials/public-testimonial-form";
+import { toTestimonialVM } from "@/lib/view-models";
+import type { ApiTestimonial } from "@/lib/api-types";
 import type { Circuit } from "@/lib/data/circuits";
 import type { BlogPost } from "@/lib/data/blog";
 import type { Testimonial } from "@/lib/data/testimonials";
@@ -57,6 +62,30 @@ export function HomeContent({
   const { locale } = useLanguage();
   const isFr = locale === "fr";
   const [isTestimonialFormOpen, setIsTestimonialFormOpen] = useState(false);
+
+  // Liste « vivante » : refetch au montage et après chaque soumission de
+  // témoignage (événement émis par le formulaire public), repli sur les
+  // données serveur embarquées en cas d'échec.
+  const [liveTestimonials, setLiveTestimonials] = useState<Testimonial[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => {
+      fetch("/api/testimonials?pageSize=100", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((page) => {
+          if (cancelled || !page || !Array.isArray(page.items) || page.items.length === 0) return;
+          setLiveTestimonials((page.items as ApiTestimonial[]).map(toTestimonialVM));
+        })
+        .catch(() => null);
+    };
+    load();
+    window.addEventListener(TESTIMONIAL_CREATED_EVENT, load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(TESTIMONIAL_CREATED_EVENT, load);
+    };
+  }, []);
+  const visibleTestimonials = liveTestimonials ?? testimonials;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -279,7 +308,7 @@ export function HomeContent({
               }
             />
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {testimonials.slice(0, 4).map((testimonial) => (
+              {visibleTestimonials.slice(0, 4).map((testimonial) => (
                 <TestimonialCard key={testimonial.id} testimonial={testimonial} />
               ))}
             </div>

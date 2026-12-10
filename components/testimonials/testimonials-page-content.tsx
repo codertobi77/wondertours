@@ -9,7 +9,10 @@ import { useLanguage } from "@/contexts/language-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Testimonial } from "@/lib/data/testimonials";
 import type { ApiTestimonial } from "@/lib/api-types";
-import { PublicTestimonialForm } from "@/components/testimonials/public-testimonial-form";
+import {
+  PublicTestimonialForm,
+  TESTIMONIAL_CREATED_EVENT,
+} from "@/components/testimonials/public-testimonial-form";
 
 interface TestimonialsPageContentProps {
   /** Tous les témoignages actifs, embarqués dans la page statique. */
@@ -66,8 +69,10 @@ export function TestimonialsPageContent({
         .catch(() => null);
     };
     load();
+    window.addEventListener(TESTIMONIAL_CREATED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(TESTIMONIAL_CREATED_EVENT, load);
     };
   }, []);
 

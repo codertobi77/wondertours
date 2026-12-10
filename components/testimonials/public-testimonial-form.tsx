@@ -14,6 +14,10 @@ interface PublicTestimonialFormProps {
   circuitId?: string | null;
 }
 
+/** Événement émis après une soumission réussie : les sections affichant les
+ * témoignages (page Témoignages, accueil) rechargent leur liste en direct. */
+export const TESTIMONIAL_CREATED_EVENT = "wt:testimonial-created";
+
 export function PublicTestimonialForm({
   isOpen,
   onClose,
@@ -95,6 +99,8 @@ export function PublicTestimonialForm({
           country: form.country || null,
           rating: form.rating,
           text: form.text,
+          // Date du jour ajoutée dès la soumission (avant l'envoi au serveur).
+          date: new Date().toISOString().slice(0, 10),
           lang: locale,
           ...(locale === "fr" && translatedText ? { textEn: translatedText } : {}),
           ...(locale === "en" && translatedText ? { textFr: translatedText } : {}),
@@ -107,6 +113,7 @@ export function PublicTestimonialForm({
         setStep("error");
         return;
       }
+      window.dispatchEvent(new Event(TESTIMONIAL_CREATED_EVENT));
       setStep("success");
     } catch {
       setError(tf.errorNetwork);

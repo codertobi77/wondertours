@@ -229,7 +229,11 @@ final class PublicApi
         );
     }
 
-    /** GET /api/testimonials — actifs ET vérifiés, filtre featured, q sur nom/texte, tri featured puis date. */
+    /**
+     * GET /api/testimonials — actifs uniquement (publication immédiate après
+     * soumission, sans vérification admin requise ; le badge « vérifié »
+     * reste informatif), filtre featured, q sur nom/texte, tri featured puis date.
+     */
     public static function testimonials(): never
     {
         $v = Validator::query();
@@ -239,7 +243,7 @@ final class PublicApi
         $featured = $v->boolQuery('featured');
         $v->fail();
 
-        $where = ['t.is_active = true', 't.is_verified = true'];
+        $where = ['t.is_active = true'];
         $params = [];
         if ($featured !== null) {
             $where[] = $featured ? 't.is_featured = true' : 't.is_featured = false';
@@ -373,6 +377,9 @@ final class PublicApi
 
         $id = Db::uuid();
         $now = self::now();
+        // Date du témoignage : celle fournie par le formulaire (date du jour
+        // ajoutée côté client à la soumission), sinon aujourd'hui côté serveur.
+        $date = $data['date'] ?? gmdate('Y-m-d');
         Db::run(
             'INSERT INTO testimonials'
             . ' (id, name, country, rating, text, text_en, circuit_id, date, is_verified, is_featured, is_active, created_at, updated_at)'
@@ -385,7 +392,7 @@ final class PublicApi
                 $data['text'],
                 $textEn,
                 $circuitId,
-                $data['date'] ?? null,
+                $date,
                 $now,
                 $now,
             ]
@@ -398,7 +405,7 @@ final class PublicApi
             'country' => $country,
             'rating' => $data['rating'],
             'circuit' => $circuitTitle,
-            'date' => $data['date'] ?? null,
+            'date' => $date,
             'text' => $original,
         ]);
         External::sendEmailSafe([
