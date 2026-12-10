@@ -124,7 +124,7 @@ fi
 check "GET /api/blog-categories" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/blog-categories")"
 SETTINGS_JSON=$(curl -s "$BASE_URL/api/settings")
 check "GET /api/settings" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/api/settings")"
-check_json "  liste blanche (clés autorisées uniquement)" "True" "$SETTINGS_JSON" "all(i['key'] in ('founder_bio_fr', 'founder_bio_en', 'site_name', 'site_description', 'contact_email', 'contact_phone', 'contact_address', 'social_facebook', 'social_instagram', 'social_youtube') for i in d['items'])"
+check_json "  liste blanche (clés autorisées uniquement)" "True" "$SETTINGS_JSON" "all(i['key'] in ('founder_bio_fr', 'founder_bio_en', 'site_name', 'site_description', 'contact_email', 'contact_phone', 'contact_address', 'social_facebook', 'social_instagram', 'social_youtube', 'whatsapp_number') for i in d['items'])"
 
 # ───────────────────── Écritures publiques ─────────────────────
 
@@ -194,7 +194,8 @@ fi
 for path in circuits destinations categories testimonials services blog blog-categories bookings contact-requests settings stats media users; do
   check "GET /api/dashboard/$path (admin)" 200 "$(curl -s -b "$ADMIN_JAR" -o /dev/null -w '%{http_code}' "$BASE_URL/api/dashboard/$path")"
 done
-check "POST /api/dashboard/publish (admin)" 200 "$(curl -s -b "$ADMIN_JAR" -o /dev/null -w '%{http_code}' -X POST "$BASE_URL/api/dashboard/publish")"
+# (POST /api/dashboard/publish retiré volontairement : plus de bouton
+# « Publier » dans le dashboard — le frontend est redéployé à chaque push.)
 
 if [ -n "$BOOKING_ID" ]; then
   check "PATCH /api/dashboard/bookings/[id]/status" 200 "$(curl -s -b "$ADMIN_JAR" -o /dev/null -w '%{http_code}' -X PATCH "$BASE_URL/api/dashboard/bookings/$BOOKING_ID/status" -H "Content-Type: application/json" -d '{"status":"confirmed"}')"
