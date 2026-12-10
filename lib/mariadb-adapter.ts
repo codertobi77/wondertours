@@ -2,7 +2,7 @@
  * Construction du driver adapter MariaDB (Prisma 7) — partagée par le client
  * applicatif (`lib/db.ts`) et le seed (`prisma/seed.ts`).
  *
- * Équivalent MySQL de lib/pg-adapter.ts pour la migration vers LWS Perso.
+ * Adaptateur MySQL/MariaDB (l'ancien adaptateur PostgreSQL a été supprimé).
  */
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 

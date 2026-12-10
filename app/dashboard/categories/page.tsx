@@ -3,14 +3,14 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Tag } from "lucide-react";
-import { useApiData } from "@/lib/api-client";
+import { useApiDataAll } from "@/lib/api-client";
 import { RowActions, ToggleFieldButton } from "@/components/dashboard/row-actions";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
-import type { ApiCategory, ApiPage } from "@/lib/api-types";
+import type { ApiCategory } from "@/lib/api-types";
 
 export default function CategoriesPage() {
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiCategory>>(
-    "/api/dashboard/categories?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiCategory>(
+    "/api/dashboard/categories"
   );
 
   const categories = data?.items ?? [];

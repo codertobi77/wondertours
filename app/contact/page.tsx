@@ -32,7 +32,6 @@ export default function ContactPage() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [csrfToken, setCsrfToken] = useState<string>("");
   const [whatsappHref, setWhatsappHref] = useState<string>(SITE_CONFIG.links.whatsapp);
   const [contactEmail, setContactEmail] = useState<string>(SITE_CONFIG.contact.email);
   const [contactPhone, setContactPhone] = useState<string>(SITE_CONFIG.contact.phone);
@@ -92,14 +91,6 @@ export default function ContactPage() {
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
-
-  // Récupérer le token CSRF au montage
-  useEffect(() => {
-    fetch("/api/csrf-token", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => data.token && setCsrfToken(data.token))
-      .catch(() => {});
-  }, []);
 
   // Récupérer le numéro WhatsApp depuis la base (settings)
   useEffect(() => {
@@ -167,9 +158,8 @@ export default function ContactPage() {
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken,
         },
         body: JSON.stringify({
           name: formData.name,

@@ -4,15 +4,15 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, MapPin } from "lucide-react";
-import { matchesQuery, useApiData } from "@/lib/api-client";
+import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { RowActions, ToggleFieldButton } from "@/components/dashboard/row-actions";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
-import type { ApiDestination, ApiPage } from "@/lib/api-types";
+import type { ApiDestination } from "@/lib/api-types";
 
 export default function DestinationsPage() {
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiDestination>>(
-    "/api/dashboard/destinations?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiDestination>(
+    "/api/dashboard/destinations"
   );
   const [q, setQ] = useState("");
 

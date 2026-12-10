@@ -114,6 +114,23 @@ final class MediaApi
             Http::badRequest('Type de fichier non autorisé (' . ($realMime !== '' ? $realMime : 'inconnu') . ')');
         }
         $mimeType = $realMime;
+        $tmpPath = (string) $file['tmp_name'];
+        $sanitizedTmp = false;
+
+        // SVG : assainissement obligatoire avant stockage (anti-XSS stocké —
+        // un SVG peut contenir script/handlers exécutés dans l'origine du site).
+        if ($mimeType === 'image/svg+xml') {
+            $svg = file_get_contents($tmpPath);
+            if ($svg === false) {
+                Http::badRequest('Fichier illisible');
+            }
+            $newTmp = tempnam(sys_get_temp_dir(), 'wt_svg_');
+            if ($newTmp === false || file_put_contents($newTmp, self::sanitizeSvg($svg)) === false) {
+                Http::serverError('Impossible de traiter le fichier SVG');
+            }
+            $tmpPath = $newTmp;
+            $sanitizedTmp = true;
+        }
 
         // Nom sûr : alphanumérique + tirets, préfixe « Date.now() » en ms.
         $safeName = self::safeName((string) $file['name']);
@@ -122,7 +139,7 @@ final class MediaApi
         if (External::isImgbbConfigured()) {
             // Stockage distant imgBB : url = display_url, storagePath = delete_url.
             try {
-                $uploaded = External::uploadToImgbb((string) $file['tmp_name'], (string) $file['name']);
+                $uploaded = External::uploadToImgbb($tmpPath, (string) $file['name']);
             } catch (\RuntimeException $e) {
                 Http::serverError($e->getMessage()); // ImgbbUploadError côté Next
             }
@@ -136,11 +153,18 @@ final class MediaApi
                 throw new \RuntimeException("Impossible de créer le répertoire uploads : $dir");
             }
             $destPath = $dir . '/' . $uniqueName;
-            if (!move_uploaded_file((string) $file['tmp_name'], $destPath)) {
+            $moved = is_uploaded_file($tmpPath)
+                ? move_uploaded_file($tmpPath, $destPath)
+                : rename($tmpPath, $destPath); // SVG assaini : fichier temporaire ordinaire
+            if (!$moved) {
                 throw new \RuntimeException("Écriture impossible : $destPath");
             }
             $url = '/uploads/' . $uniqueName;
             $storagePath = $destPath;
+        }
+
+        if ($sanitizedTmp && is_file($tmpPath)) {
+            @unlink($tmpPath); // copie assainie consommée (imgBB) ou déplacée (local)
         }
 
         $mediaId = Db::uuid();
@@ -228,6 +252,22 @@ final class MediaApi
     }
 
     // ─────────────────────────────── Internes ───────────────────────────────
+
+    /**
+     * Assainit un SVG avant stockage : supprime les éléments exécutables
+     * (script, foreignObject, iframe, object, embed, form, base), les
+     * gestionnaires d'événements (on*) et les URLs javascript:.
+     */
+    private static function sanitizeSvg(string $svg): string
+    {
+        $svg = preg_replace('#<script\b[^>]*>.*?</script\s*>#is', '', $svg) ?? $svg;
+        $svg = preg_replace('#<(foreignObject|iframe|object|embed|form|base)\b[^>]*>.*?</\1\s*>#is', '', $svg) ?? $svg;
+        $svg = preg_replace('#<(script|iframe|object|embed|foreignObject|form|base|link|meta)\b[^>]*/>#i', '', $svg) ?? $svg;
+        $svg = preg_replace('/\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $svg) ?? $svg;
+        $svg = preg_replace('/\b(href|xlink:href)\s*=\s*"\s*javascript:[^"]*"/i', '$1="#"', $svg) ?? $svg;
+        $svg = preg_replace("/\\b(href|xlink:href)\\s*=\\s*'\\s*javascript:[^']*'/i", "$1='#'", $svg) ?? $svg;
+        return $svg;
+    }
 
     /** Champ POST : chaîne non vide → valeur brute, sinon null (pas de trim). */
     private static function postString(string $key): ?string

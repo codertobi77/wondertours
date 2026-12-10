@@ -3,16 +3,16 @@
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Star } from "lucide-react";
-import { matchesQuery, useApiData } from "@/lib/api-client";
+import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { RowActions } from "@/components/dashboard/row-actions";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
 import { formatDate } from "@/lib/format";
-import type { ApiPage, ApiTestimonial } from "@/lib/api-types";
+import type { ApiTestimonial } from "@/lib/api-types";
 
 export default function TestimonialsPage() {
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiTestimonial>>(
-    "/api/dashboard/testimonials?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiTestimonial>(
+    "/api/dashboard/testimonials"
   );
   const [q, setQ] = useState("");
 

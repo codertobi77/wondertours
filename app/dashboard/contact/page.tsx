@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail } from "lucide-react";
-import { matchesQuery, useApiData } from "@/lib/api-client";
+import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { ContactRowActions } from "@/components/dashboard/row-actions";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
 import { formatDate } from "@/lib/format";
-import type { ApiContactRequest, ApiPage } from "@/lib/api-types";
+import type { ApiContactRequest } from "@/lib/api-types";
 
 const STATUS_LABELS: Record<string, string> = {
   new: "Nouvelle",
@@ -18,10 +18,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function ContactPage() {
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiContactRequest>>(
-    "/api/dashboard/contact-requests?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiContactRequest>(
+    "/api/dashboard/contact-requests"
   );
   const [q, setQ] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const requests = (data?.items ?? []).filter((request) =>
     matchesQuery(q, request.name, request.email, request.subject ?? "")
@@ -87,7 +88,8 @@ export default function ContactPage() {
                     </tr>
                   )}
                   {requests.map((request) => (
-                    <tr key={request.id} className="hover:bg-gray-50">
+                    <Fragment key={request.id}>
+                    <tr className="hover:bg-gray-50">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
                           <Mail className="w-4 h-4 text-gray-400" />
@@ -120,9 +122,33 @@ export default function ContactPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <ContactRowActions id={request.id} onChanged={reload} />
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            className="text-xs text-amber-700 hover:text-amber-800 underline"
+                            onClick={() =>
+                              setExpandedId(expandedId === request.id ? null : request.id)
+                            }
+                          >
+                            {expandedId === request.id ? "Masquer" : "Détail"}
+                          </button>
+                          <ContactRowActions id={request.id} onChanged={reload} />
+                        </div>
                       </td>
                     </tr>
+                    {expandedId === request.id && (
+                      <tr className="bg-amber-50/50">
+                        <td colSpan={6} className="px-6 py-4 text-sm text-gray-700">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <p><strong>Téléphone :</strong> {request.phone ?? "—"}</p>
+                            <p><strong>Date de voyage :</strong> {request.travelDate ? formatDate(request.travelDate) : "—"}</p>
+                            <p><strong>Voyageurs :</strong> {request.travelers ?? "—"}</p>
+                            <p className="md:col-span-2 whitespace-pre-wrap"><strong>Message :</strong> {request.message}</p>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

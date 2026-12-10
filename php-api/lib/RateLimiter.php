@@ -42,31 +42,49 @@ final class RateLimiter
         return $this->dir . '/' . $this->endpoint . '_' . preg_replace('/[^a-zA-Z0-9]/', '_', $ip) . '.json';
     }
 
-    /** Retourne true si la requête est autorisée (sous le seuil), false sinon. */
-    public function check(string $ip): bool
+    /**
+     * Retourne true si la requête est autorisée (sous le seuil), false sinon.
+     * Lecture-modification-écriture sous verrou exclusif (LOCK_EX) pour
+     * éviter les courses entre requêtes parallèles ; dégradation gracieuse
+     * (passage autorisé) uniquement si le fichier est inutilisable.
+     */
+    public function check(string $key): bool
     {
         if ($this->dir === '') {
             return true;
         }
-        $path = $this->filePath($ip);
+        $path = $this->filePath($key);
+        $fp = @fopen($path, 'c+');
+        if ($fp === false) {
+            return true;
+        }
+        if (!@flock($fp, LOCK_EX)) {
+            fclose($fp);
+            return true;
+        }
         $now = time();
         $attempts = [];
-        if (is_file($path)) {
-            $raw = @file_get_contents($path);
-            $decoded = $raw !== false ? json_decode((string) $raw, true) : null;
-            if (is_array($decoded)) {
-                foreach ($decoded as $ts) {
-                    if (is_numeric($ts) && $now - (float) $ts < $this->windowSeconds) {
-                        $attempts[] = (float) $ts;
-                    }
+        $raw = stream_get_contents($fp);
+        $decoded = $raw !== false && $raw !== '' ? json_decode($raw, true) : null;
+        if (is_array($decoded)) {
+            foreach ($decoded as $ts) {
+                if (is_numeric($ts) && $now - (float) $ts < $this->windowSeconds) {
+                    $attempts[] = (float) $ts;
                 }
             }
         }
         if (count($attempts) >= $this->max) {
+            flock($fp, LOCK_UN);
+            fclose($fp);
             return false;
         }
         $attempts[] = $now;
-        @file_put_contents($path, json_encode($attempts));
+        rewind($fp);
+        ftruncate($fp, 0);
+        fwrite($fp, json_encode($attempts));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
         @chmod($path, 0600);
         return true;
     }

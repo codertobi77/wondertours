@@ -90,7 +90,7 @@ final class UsersApi
 
         $v = Validator::body();
         $v->email('email', required: true);
-        $v->password('password', 8, 100);
+        $v->password('password', 12, 100);
         $v->str('firstName', 1, 100);
         $v->str('lastName', 1, 100);
         $v->enum('role', self::ROLES, 'editor', nullable: false);
@@ -161,7 +161,7 @@ final class UsersApi
         }
         $v = Validator::body();
         $v->email('email', required: false);
-        $v->optPassword('password', 8, 100);
+        $v->optPassword('password', 12, 100);
         $v->optStr('firstName', 100, 1, nullable: false);
         $v->optStr('lastName', 100, 1, nullable: false);
         $v->enum('role', self::ROLES);

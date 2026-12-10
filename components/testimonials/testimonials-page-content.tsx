@@ -4,9 +4,6 @@ import { useEffect, useState } from "react";
 import { Star, ChevronLeft, ChevronRight } from "lucide-react";import { SectionHeading } from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
 import { TestimonialsContent } from "@/components/testimonials/testimonials-content";
-import {
-  TESTIMONIAL_CREATED_EVENT,
-} from "@/components/testimonials/testimonial-form-public";
 import { toTestimonialVM } from "@/lib/view-models";
 import { useLanguage } from "@/contexts/language-context";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -69,10 +66,8 @@ export function TestimonialsPageContent({
         .catch(() => null);
     };
     load();
-    window.addEventListener(TESTIMONIAL_CREATED_EVENT, load);
     return () => {
       cancelled = true;
-      window.removeEventListener(TESTIMONIAL_CREATED_EVENT, load);
     };
   }, []);
 

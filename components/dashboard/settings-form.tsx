@@ -9,6 +9,7 @@ import { Save, Globe, Mail, Phone, MapPin, User } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { readApiError } from "@/components/dashboard/api-error";
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { TranslateButton } from "@/components/dashboard/translate-button";
 
 interface SettingField {
   key: string;
@@ -146,6 +147,14 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
                   )}
                 </div>
               ))}
+              {group.title === "Biographie du fondateur" && (
+                <TranslateButton
+                  fields={{ founder_bio_fr: values.founder_bio_fr ?? "" }}
+                  onTranslated={(texts) =>
+                    update("founder_bio_en", texts.founder_bio_fr ?? "")
+                  }
+                />
+              )}
             </CardContent>
           </Card>
         ))}

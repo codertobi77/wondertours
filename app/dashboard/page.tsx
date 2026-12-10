@@ -27,6 +27,8 @@ interface DashboardStats {
     revenueThisMonth: number;
   };
   contactRequests: { total: number; new: number; inProgress: number };
+  /** M10 : false si le service d'envoi d'emails n'est pas configuré côté API. */
+  emailConfigured?: boolean;
   recentBookings: ApiBooking[];
   recentContactRequests: ApiContactRequest[];
 }
@@ -87,6 +89,14 @@ export default function DashboardPage() {
         <h1 className="text-3xl font-bold text-gray-900">Tableau de bord</h1>
         <p className="text-gray-600 mt-1">Vue d&apos;ensemble de votre activité</p>
       </div>
+
+      {stats.emailConfigured === false && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Service d’envoi d’emails non configuré : les confirmations et
+          notifications automatiques ne seront pas envoyées. Contactez
+          l’équipe technique.
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

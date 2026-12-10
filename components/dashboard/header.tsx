@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu, ChevronDown, Search } from "lucide-react";
+import { LogOut, Menu, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { Session } from "@/lib/auth";
 
@@ -27,17 +27,8 @@ export function Header({ onMenuClick, user }: HeaderProps) {
    * la garde client du layout renvoie alors vers /dashboard/login. */
   async function handleLogout() {
     setShowUserMenu(false);
+    // Invalidation du cookie httpOnly côté API (aucune copie client du jeton).
     await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => null);
-    try {
-      localStorage.removeItem("wt_token");
-      const secure = location.protocol === "https:";
-      document.cookie =
-        "wt_session=; path=/; max-age=0" + (secure ? "; Secure" : "");
-      document.cookie =
-        "wt_auth=; path=/; max-age=0; SameSite=Lax" + (secure ? "; Secure" : "");
-    } catch {
-      // stockage indisponible
-    }
     window.location.assign("/dashboard/login");
   }
 
@@ -53,15 +44,9 @@ export function Header({ onMenuClick, user }: HeaderProps) {
             <Menu className="w-5 h-5 md:w-6 md:h-6" />
           </button>
 
-          {/* Search */}
-          <div className="relative flex-1 max-w-xs sm:max-w-sm md:max-w-96">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 md:w-5 md:h-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Rechercher..."
-              className="w-full pl-9 md:pl-10 pr-3 md:pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-            />
-          </div>
+          {/* Espace flexible (la recherche globale a été retirée : elle
+              n'était pas câblée ; chaque liste a son propre champ). */}
+          <div className="flex-1" />
 
           {/* Actions */}
           <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">

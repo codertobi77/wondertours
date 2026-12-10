@@ -4,12 +4,12 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
-import { matchesQuery, useApiData } from "@/lib/api-client";
+import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { RowActions, ToggleFieldButton } from "@/components/dashboard/row-actions";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
 import { formatFcfa } from "@/lib/format";
-import type { ApiCircuit, ApiPage } from "@/lib/api-types";
+import type { ApiCircuit } from "@/lib/api-types";
 
 /** durationDays → "2 jours" ; null → "Sur mesure". */
 function formatDuration(days: number | null): string {
@@ -18,8 +18,8 @@ function formatDuration(days: number | null): string {
 }
 
 export default function CircuitsPage() {
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiCircuit>>(
-    "/api/dashboard/circuits?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiCircuit>(
+    "/api/dashboard/circuits"
   );
   const [q, setQ] = useState("");
 

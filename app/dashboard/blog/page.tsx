@@ -4,16 +4,16 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Calendar, Eye } from "lucide-react";
-import { matchesQuery, useApiData } from "@/lib/api-client";
+import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { RowActions, ToggleFieldButton } from "@/components/dashboard/row-actions";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
 import { formatDate } from "@/lib/format";
-import type { ApiBlogPost, ApiPage } from "@/lib/api-types";
+import type { ApiBlogPost } from "@/lib/api-types";
 
 export default function BlogPage() {
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiBlogPost>>(
-    "/api/dashboard/blog?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiBlogPost>(
+    "/api/dashboard/blog"
   );
   const [q, setQ] = useState("");
 

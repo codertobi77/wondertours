@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Upload, Copy, Check, Trash2, Pencil, Save } from "lucide-react";
 import { readApiError } from "@/components/dashboard/api-error";
+import { TranslateButton } from "@/components/dashboard/translate-button";
 
 /** Bloc d'upload : image (≤ 5 Mo) + texte alternatif optionnel → POST /api/dashboard/media.
  * Les images raster sont d'abord compressées dans le navigateur (Phase 1b) :
@@ -167,6 +168,12 @@ export function MediaUploader({ onChanged }: { onChanged?: () => void }) {
             {busy ? "Envoi…" : "Uploader"}
           </Button>
         </div>
+        <div className="mt-3">
+          <TranslateButton
+            fields={{ altText: altText }}
+            onTranslated={(texts) => setAltTextEn(texts.altText ?? altTextEn)}
+          />
+        </div>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
         {success && !error && (
           <p className="mt-3 text-sm text-green-600">
@@ -272,6 +279,10 @@ export function MediaAltTextEditor({
         value={en}
         onChange={(e) => setEn(e.target.value)}
         placeholder="e.g. Ouidah beach"
+      />
+      <TranslateButton
+        fields={{ altText: fr }}
+        onTranslated={(texts) => setEn(texts.altText ?? en)}
       />
       <div className="flex items-center gap-2">
         <Button type="button" size="sm" onClick={save} disabled={busy}>

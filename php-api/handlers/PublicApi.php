@@ -637,7 +637,9 @@ final class PublicApi
                 $data['returnDate'] ?? null,
                 $data['participants'] ?? null,
                 $totalPrice,
-                'XOF',                                          // input.currency ?? "XOF" (non fourni par la route)
+                $circuit !== null && is_string($circuit['currency'] ?? null) && $circuit['currency'] !== ''
+                    ? $circuit['currency']
+                    : 'XOF', // devise du circuit réservé (défaut XOF)
                 self::emptyToNull($data['notes'] ?? null),
                 'pending',
                 self::now(),

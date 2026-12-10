@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Mail, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -28,45 +26,11 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       if (response.ok) {
-        const data = (await response.json().catch(() => null)) as {
-          token?: string;
-        } | null;
-        // Repli Bearer : si le cookie de session n'est pas conservé par le
-        // navigateur, on garde le jeton côté client et on signale la session
-        // via un cookie lisible par le middleware.
-        if (data?.token) {
-          try {
-            localStorage.setItem("wt_token", data.token);
-            const secure = location.protocol === "https:";
-            // Le cookie httpOnly wt_session posé par l'API peut être retiré
-            // par le proxy Vercel (cross-origin : frontend sur
-            // wondertoursandservices.com, API sur api.wondertoursandservices.com).
-            // On en duplique une copie côté client, envoyée avec chaque
-            // requête /api/* (credentials: include) et lue par le middleware,
-            // ce qui évite la boucle login → dashboard → login quand le
-            // cookie httpOnly n'a pas été conservé. Non httpOnly (posé par
-            // JS) — le token est déjà accessible via wt_token/localStorage ;
-            // le cookie httpOnly de l'API reste la défense en profondeur
-            // quand le proxy le préserve.
-            document.cookie = [
-              `wt_session=${data.token}`,
-              "path=/",
-              "max-age=604800",
-              "SameSite=Lax",
-              secure ? "Secure" : "",
-            ]
-              .filter(Boolean)
-              .join("; ");
-            document.cookie =
-              "wt_auth=1; path=/; max-age=604800; SameSite=Lax" +
-              (secure ? "; Secure" : "");
-          } catch {
-            // stockage indisponible — le cookie httpOnly de l'API suffira s'il est conservé
-          }
-        }
-        // Navigation complète (pas client-side) pour que le middleware
-        // et le navigateur envoient bien les cookies wt_session/wt_auth
-        // posés ci-dessus avec la requête /dashboard.
+        // Le cookie httpOnly wt_session est posé par l'API et propagé tel
+        // quel par le proxy même origine (/api/* → API PHP, cf. next.config) :
+        // aucune copie du jeton côté client (localStorage / cookie JS), qui
+        // annulerait la protection httpOnly. Navigation complète pour que le
+        // middleware et le navigateur envoient le cookie avec /dashboard.
         window.location.href = "/dashboard";
         return;
       }

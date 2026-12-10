@@ -92,6 +92,12 @@ final class AuthApi
         $v->fail();
         $data = $v->d();
         self::rateLimit('auth_login');
+        // Anti force-brute par compte (en plus de la limite par IP) : même
+        // semantique de comptage d'essais sur l'email normalisé.
+        $accountLimiter = new RateLimiter('auth_login_account', 10, 900);
+        if (!$accountLimiter->check($data['email'])) {
+            Http::json(['error' => 'Trop de tentatives. Réessayez plus tard.'], 429);
+        }
 
         // verifyUserPassword : isActive contrôlé AVANT le mot de passe.
         $user = Db::one('SELECT * FROM users WHERE email = ?', [$data['email']]);
@@ -170,7 +176,7 @@ final class AuthApi
     {
         $v = Validator::body();
         $v->token64('token');
-        $v->password('password', 8, 100);
+        $v->password('password', 12, 100);
         $v->fail();
         $data = $v->d();
         self::rateLimit('auth_reset');

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { matchesQuery, useApiData } from "@/lib/api-client";
+import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
 import {
@@ -12,11 +12,11 @@ import {
 } from "@/components/dashboard/media-actions";
 import { formatDate, formatFileSize } from "@/lib/format";
 import Image from "next/image";
-import type { ApiMediaFile, ApiPage } from "@/lib/api-types";
+import type { ApiMediaFile } from "@/lib/api-types";
 
 export default function MediaPage() {
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiMediaFile>>(
-    "/api/dashboard/media?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiMediaFile>(
+    "/api/dashboard/media"
   );
   const [q, setQ] = useState("");
 

@@ -26,6 +26,28 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // En-têtes de sécurité des pages (les réponses JSON de l'API portent les
+  // leurs côté PHP, cf. lib/Http.php). Pas de CSP ici : les pages Next
+  // utilisent des scripts/styles inline.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000; includeSubDomains",
+          },
+        ],
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { WhatsAppButton } from "@/components/common/whatsapp-button";
@@ -30,7 +30,6 @@ export default function HotelsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [csrfToken, setCsrfToken] = useState<string>("");
 
   // Rate limiting : max 3 soumissions par session (sessionStorage)
   const RATE_LIMIT_KEY = "hotel_form_submissions";
@@ -47,14 +46,6 @@ export default function HotelsPage() {
     const count = parseInt(sessionStorage.getItem(RATE_LIMIT_KEY) ?? "0", 10);
     sessionStorage.setItem(RATE_LIMIT_KEY, String(count + 1));
   }
-
-  // Récupérer le token CSRF au montage
-  useEffect(() => {
-    fetch("/api/csrf-token", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => data.token && setCsrfToken(data.token))
-      .catch(() => {});
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,9 +66,8 @@ export default function HotelsPage() {
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
-        headers: { 
+        headers: {
           "Content-Type": "application/json",
-          "X-CSRF-Token": csrfToken,
         },
         body: JSON.stringify({
           name: formData.name,

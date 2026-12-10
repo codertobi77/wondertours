@@ -27,6 +27,10 @@ final class Http
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         header('Pragma: no-cache');
         header('Expires: 0');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: DENY');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
         try {
             echo json_encode($data, self::JSON_FLAGS | JSON_THROW_ON_ERROR);
         } catch (\JsonException) {

@@ -6,6 +6,7 @@ namespace WT\Handlers;
 
 use WT\Auth;
 use WT\Db;
+use WT\Env;
 use WT\Http;
 use WT\Router;
 use WT\Serial;
@@ -59,9 +60,11 @@ final class StatsApi
         $bookingTotal = (int) Db::val('SELECT COUNT(*) FROM bookings');
         $bookingPending = (int) Db::val("SELECT COUNT(*) FROM bookings WHERE status = 'pending'");
         $bookingConfirmed = (int) Db::val("SELECT COUNT(*) FROM bookings WHERE status = 'confirmed'");
+        // Revenus : seules les réservations comptables (confirmées/terminées)
+        // du mois — les annulées et en attente ne créent pas de revenu.
         $bookingsMonth = Db::one(
             'SELECT COUNT(*) AS month_count, COALESCE(SUM(total_price), 0) AS revenue'
-            . ' FROM bookings WHERE created_at >= ?',
+            . " FROM bookings WHERE created_at >= ? AND status IN ('confirmed', 'completed')",
             [$startOfMonth]
         );
         $contactTotal = (int) Db::val('SELECT COUNT(*) FROM contact_requests');
@@ -100,6 +103,9 @@ final class StatsApi
             ],
             'mediaFiles' => ['total' => $mediaCount],
             'users' => ['total' => $userCount],
+            // Observabilité (M10) : le dashboard peut signaler l'absence du
+            // service d'envoi d'emails au lieu de pertes silencieuses.
+            'emailConfigured' => Env::has('resend_api_key'),
         ];
 
         $recentBookings = array_map(

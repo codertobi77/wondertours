@@ -59,7 +59,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{
+            // Échappe « < » : empêche une sortie de balise </script> via un contenu.
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
         />
         <link rel="icon" type="image/png" href="/croquis.png"></link>
       </head>

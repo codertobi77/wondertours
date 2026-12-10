@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, User } from "lucide-react";
-import { matchesQuery, useApiData } from "@/lib/api-client";
+import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { BookingRowActions } from "@/components/dashboard/row-actions";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
 import { formatDate, formatFcfa } from "@/lib/format";
-import type { ApiBooking, ApiPage } from "@/lib/api-types";
+import type { ApiBooking } from "@/lib/api-types";
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "En attente",
@@ -18,10 +18,11 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function BookingsPage() {
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiBooking>>(
-    "/api/dashboard/bookings?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiBooking>(
+    "/api/dashboard/bookings"
   );
   const [q, setQ] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const bookings = (data?.items ?? []).filter((booking) =>
     matchesQuery(q, booking.customerName, booking.customerEmail, booking.bookingReference)
@@ -93,7 +94,8 @@ export default function BookingsPage() {
                     </tr>
                   )}
                   {bookings.map((booking) => (
-                    <tr key={booking.id} className="hover:bg-gray-50">
+                    <Fragment key={booking.id}>
+                    <tr className="hover:bg-gray-50">
                       <td className="px-6 py-4 font-medium text-gray-900">
                         {booking.bookingReference}
                       </td>
@@ -137,9 +139,34 @@ export default function BookingsPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <BookingRowActions id={booking.id} onChanged={reload} />
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            className="text-xs text-amber-700 hover:text-amber-800 underline"
+                            onClick={() =>
+                              setExpandedId(expandedId === booking.id ? null : booking.id)
+                            }
+                          >
+                            {expandedId === booking.id ? "Masquer" : "Détail"}
+                          </button>
+                          <BookingRowActions id={booking.id} onChanged={reload} />
+                        </div>
                       </td>
                     </tr>
+                    {expandedId === booking.id && (
+                      <tr className="bg-amber-50/50">
+                        <td colSpan={8} className="px-6 py-4 text-sm text-gray-700">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <p><strong>Téléphone :</strong> {booking.customerPhone ?? "—"}</p>
+                            <p><strong>Type :</strong> {booking.type}</p>
+                            <p><strong>Date de retour :</strong> {booking.returnDate ? formatDate(booking.returnDate) : "—"}</p>
+                            <p><strong>Devise :</strong> {booking.currency}</p>
+                            <p className="md:col-span-2"><strong>Notes :</strong> {booking.notes ?? "—"}</p>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

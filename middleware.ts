@@ -13,12 +13,12 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Protection des routes /dashboard/* : cookie de session requis (ou marqueur
-  // de session client si le cookie httpOnly n'a pas pu être conservé).
+  // Protection des routes /dashboard/* : cookie de session httpOnly requis.
+  // Le middleware le lit dans l'en-tête Cookie (httpOnly ne concerne que JS) ;
+  // la validation réelle du jeton reste côté API à chaque requête.
   if (pathname.startsWith("/dashboard")) {
     const token = request.cookies.get("wt_session")?.value;
-    const marker = request.cookies.get("wt_auth")?.value;
-    if (!token && !marker) {
+    if (!token) {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard/login";
       return NextResponse.redirect(url);

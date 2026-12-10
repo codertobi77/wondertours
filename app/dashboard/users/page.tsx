@@ -4,12 +4,12 @@ import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Mail } from "lucide-react";
-import { matchesQuery, useApiData } from "@/lib/api-client";
+import { matchesQuery, useApiDataAll } from "@/lib/api-client";
 import { RowActions } from "@/components/dashboard/row-actions";
 import { SearchInput } from "@/components/dashboard/search-input";
 import { ErrorBlock, LoadingBlock } from "@/components/dashboard/api-state";
 import { formatDate } from "@/lib/format";
-import type { ApiPage, ApiUser } from "@/lib/api-types";
+import type { ApiUser } from "@/lib/api-types";
 
 const ROLE_STYLES: Record<string, string> = {
   admin: "bg-purple-100 text-purple-800",
@@ -28,8 +28,8 @@ export default function UsersPage() {
   // dashboard redirige déjà les non-admins hors de /dashboard/users*, et
   // l'API PHP répond 403 aux rôles non autorisés — ce contrôle côté page
   // n'est donc plus nécessaire.
-  const { data, error, loading, reload } = useApiData<ApiPage<ApiUser>>(
-    "/api/dashboard/users?pageSize=100"
+  const { data, error, loading, reload } = useApiDataAll<ApiUser>(
+    "/api/dashboard/users"
   );
   const [q, setQ] = useState("");
 
