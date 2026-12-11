@@ -20,6 +20,59 @@ final class MailTemplates
     private const CONTACT_PHONE = '+229 97 00 00 00';
     private const CONTACT_ADDRESS = 'Ouidah, Bénin';
 
+    /** @var array<string, string>|null Cache par requête des paramètres publics lus en base. */
+    private static ?array $settingsCache = null;
+
+    /**
+     * Paramètres publics du site lus en base (table settings, modifiables dans
+     * Dashboard → Paramètres), avec repli sur les constantes ci-dessus si la
+     * base est injoignable ou la clé absente/vide. Mis en cache par requête.
+     *
+     * @return array<string, string>
+     */
+    private static function siteSettings(): array
+    {
+        if (self::$settingsCache !== null) {
+            return self::$settingsCache;
+        }
+        $defaults = [
+            'site_name' => self::SITE_NAME,
+            'site_url' => self::SITE_URL,
+            'contact_email' => self::CONTACT_EMAIL,
+            'contact_phone' => self::CONTACT_PHONE,
+            'contact_address' => self::CONTACT_ADDRESS,
+        ];
+        try {
+            $keyCol = Db::driver() === 'pgsql' ? '"key"' : '`key`';
+            $rows = Db::all(
+                'SELECT * FROM settings WHERE ' . $keyCol . ' IN (?, ?, ?, ?, ?)',
+                array_keys($defaults)
+            );
+            $values = [];
+            foreach ($rows as $row) {
+                $k = (string) ($row['key'] ?? '');
+                $v = $row['value'] ?? null;
+                if (is_string($v) && trim($v) !== '') {
+                    $values[$k] = trim($v);
+                }
+            }
+            self::$settingsCache = array_merge($defaults, $values);
+        } catch (\Throwable) {
+            self::$settingsCache = $defaults;
+        }
+        return self::$settingsCache;
+    }
+
+    private static function siteSetting(string $key): string
+    {
+        return self::siteSettings()[$key] ?? '';
+    }
+
+    private static function siteUrl(): string
+    {
+        return rtrim(self::siteSetting('site_url'), '/');
+    }
+
     public const REQUEST_TYPE_LABELS = [
         'circuit' => 'Circuit touristique',
         'stay' => 'Séjour',
@@ -173,8 +226,8 @@ final class MailTemplates
             . $bodyHtml . "\n"
             . '</td></tr>' . "\n"
             . '<tr><td style="padding:18px 28px;background-color:#F8F6F0;border-top:1px solid #EDE4D3;font-size:12px;line-height:1.6;color:#6B7280;">' . "\n"
-            . self::escapeHtml(self::SITE_NAME) . ' — ' . self::escapeHtml(self::CONTACT_ADDRESS) . '<br>' . "\n"
-            . '<a href="mailto:' . self::CONTACT_EMAIL . '" style="color:#B45309;">' . self::CONTACT_EMAIL . '</a> · ' . self::escapeHtml(self::CONTACT_PHONE) . "\n"
+            . self::escapeHtml(self::siteSetting('site_name')) . ' — ' . self::escapeHtml(self::siteSetting('contact_address')) . '<br>' . "\n"
+            . '<a href="mailto:' . self::escapeHtml(self::siteSetting('contact_email')) . '" style="color:#B45309;">' . self::escapeHtml(self::siteSetting('contact_email')) . '</a> · ' . self::escapeHtml(self::siteSetting('contact_phone')) . "\n"
             . '</td></tr>' . "\n"
             . '</table>' . "\n"
             . '</td></tr>' . "\n"
@@ -201,7 +254,7 @@ final class MailTemplates
                     'Hello ' . $data['name'] . ',',
                     '<p style="margin:0 0 16px;line-height:1.6;">Thank you for your message. Your <strong>“' . self::escapeHtml($typeLabelEn) . '”</strong> request has been received.</p>' . "\n"
                     . '<p style="margin:0 0 16px;line-height:1.6;">Our team will reply within 24 to 48 hours. Thank you for your patience and your interest in our services.</p>' . "\n"
-                    . self::button(self::SITE_URL, 'Discover our tours')
+                    . self::button(self::siteUrl(), 'Discover our tours')
                 ),
             ];
         }
@@ -212,7 +265,7 @@ final class MailTemplates
                 'Bonjour ' . $data['name'] . ',',
                 '<p style="margin:0 0 16px;line-height:1.6;">Merci pour votre message. Votre demande <strong>« ' . self::escapeHtml($typeLabel) . ' »</strong> a bien été enregistrée.</p>' . "\n"
                 . '<p style="margin:0 0 16px;line-height:1.6;">Notre équipe vous répondra dans les 24 à 48 heures. Nous vous remercions de votre patience et de votre intérêt pour nos services.</p>' . "\n"
-                . self::button(self::SITE_URL, 'Découvrir nos circuits')
+                . self::button(self::siteUrl(), 'Découvrir nos circuits')
             ),
         ];
     }
@@ -358,7 +411,7 @@ final class MailTemplates
                     '<p style="margin:0 0 16px;line-height:1.6;">Here is the summary of your request:</p>' . "\n"
                     . '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">' . implode('', $rows) . '</table>' . "\n"
                     . '<p style="margin:16px 0 0;line-height:1.6;">Our team will get back to you very soon to confirm the details of your trip.</p>' . "\n"
-                    . self::button(self::SITE_URL . '/circuits', 'View our tours')
+                    . self::button(self::siteUrl() . '/circuits', 'View our tours')
                 ),
             ];
         }
@@ -369,7 +422,7 @@ final class MailTemplates
                 '<p style="margin:0 0 16px;line-height:1.6;">Voici le récapitulatif de votre demande :</p>' . "\n"
                 . '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;">' . implode('', $rows) . '</table>' . "\n"
                 . '<p style="margin:16px 0 0;line-height:1.6;">Notre équipe reviendra vers vous très vite pour confirmer les détails de votre voyage.</p>' . "\n"
-                . self::button(self::SITE_URL . '/circuits', 'Voir nos circuits')
+                . self::button(self::siteUrl() . '/circuits', 'Voir nos circuits')
             ),
         ];
     }
@@ -454,7 +507,7 @@ final class MailTemplates
                     'Booking ' . $data['bookingReference'] . ' : ' . $label,
                     '<p style="margin:0 0 16px;line-height:1.6;">Hello ' . self::escapeHtml($data['name']) . ', the status of your booking' . $detail . ' has been updated.</p>' . "\n"
                     . '<p style="margin:0 0 16px;line-height:1.6;">' . self::escapeHtml($message) . '</p>' . "\n"
-                    . self::button(self::SITE_URL . '/contact', 'Contact us')
+                    . self::button(self::siteUrl() . '/contact', 'Contact us')
                 ),
             ];
         }
@@ -464,7 +517,7 @@ final class MailTemplates
                 'Réservation ' . $data['bookingReference'] . ' : ' . $label,
                 '<p style="margin:0 0 16px;line-height:1.6;">Bonjour ' . self::escapeHtml($data['name']) . ', le statut de votre réservation ' . $detail . ' a été mis à jour.</p>' . "\n"
                 . '<p style="margin:0 0 16px;line-height:1.6;">' . self::escapeHtml($message) . '</p>' . "\n"
-                . self::button(self::SITE_URL . '/contact', 'Nous contacter')
+                . self::button(self::siteUrl() . '/contact', 'Nous contacter')
             ),
         ];
     }
