@@ -16,7 +16,11 @@ namespace WT;
  */
 final class Circuits
 {
-    private const JOIN = '"_CategoryToCircuit"';
+    /** Table de jointure quotée selon le pilote (pgsql `"` / mysql `` ` ``). */
+    private static function joinTable(): string
+    {
+        return Db::quoteIdent('_CategoryToCircuit');
+    }
 
     /**
      * Lignes circuits (colonnes d_ de la destination jointe) → items
@@ -64,7 +68,7 @@ final class Circuits
         if (!array_key_exists('categoryIds', $data)) {
             return;
         }
-        Db::run('DELETE FROM ' . self::JOIN . ' WHERE "B" = ?', [$circuitId]);
+        Db::run('DELETE FROM ' . self::joinTable() . ' WHERE ' . Db::quoteIdent('B') . ' = ?', [$circuitId]);
         $ids = $data['categoryIds'];
         if (is_array($ids)) {
             self::insertPairs($circuitId, $ids);
@@ -97,7 +101,12 @@ final class Circuits
             $params[] = $categoryId;
             $params[] = $circuitId;
         }
-        Db::run('INSERT INTO ' . self::JOIN . ' ("A", "B") VALUES ' . implode(', ', $values), $params);
+        Db::run(
+            'INSERT INTO ' . self::joinTable()
+            . ' (' . Db::quoteIdent('A') . ', ' . Db::quoteIdent('B') . ') VALUES '
+            . implode(', ', $values),
+            $params
+        );
     }
 
     /** @return array<string, array<int, array>> catégories sérialisées, par id de circuit */
@@ -105,10 +114,10 @@ final class Circuits
     {
         $placeholders = implode(', ', array_fill(0, count($circuitIds), '?'));
         $rows = Db::all(
-            'SELECT j."B" AS circuit_id, ' . Model::prefixed(Model::CATEGORY, 'k', 'k_')
-            . ' FROM ' . self::JOIN . ' j'
-            . ' JOIN categories k ON k.id = j."A"'
-            . ' WHERE j."B" IN (' . $placeholders . ')'
+            'SELECT j.' . Db::quoteIdent('B') . ' AS circuit_id, ' . Model::prefixed(Model::CATEGORY, 'k', 'k_')
+            . ' FROM ' . self::joinTable() . ' j'
+            . ' JOIN categories k ON k.id = j.' . Db::quoteIdent('A')
+            . ' WHERE j.' . Db::quoteIdent('B') . ' IN (' . $placeholders . ')'
             . ' ORDER BY k.sort_order ASC, k.name ASC',
             $circuitIds
         );

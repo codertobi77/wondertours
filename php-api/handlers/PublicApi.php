@@ -80,9 +80,9 @@ final class PublicApi
         if ($category !== null) {
             // categories: { some: { slug } } — table m-n "_CategoryToCircuit"
             // ("A" → categories.id, "B" → circuits.id).
-            $where[] = 'EXISTS (SELECT 1 FROM "_CategoryToCircuit" jx'
-                . ' JOIN categories kx ON kx.id = jx."A"'
-                . ' WHERE jx."B" = t.id AND kx.slug = ?)';
+            $where[] = 'EXISTS (SELECT 1 FROM ' . Db::quoteIdent('_CategoryToCircuit') . ' jx'
+                . ' JOIN categories kx ON kx.id = jx.' . Db::quoteIdent('A')
+                . ' WHERE jx.' . Db::quoteIdent('B') . ' = t.id AND kx.slug = ?)';
             $params[] = $category;
         }
         if ($featured !== null) {

@@ -90,6 +90,18 @@ final class Db
         return self::$driver ?? 'mysql';
     }
 
+    /**
+     * Quote un identifiant SQL (table/colonne) selon le pilote :
+     * guillemets doubles en pgsql, backticks en mysql. Indispensable pour
+     * les identifiants réservés ou mixtes (`_CategoryToCircuit`, `A`, `B`,
+     * `key`…) — l'autre dialecte les lirait comme des littéraux chaîne.
+     */
+    public static function quoteIdent(string $ident): string
+    {
+        $q = self::driver() === 'pgsql' ? '"' : '`';
+        return $q . str_replace($q, $q . $q, $ident) . $q;
+    }
+
     public static function run(string $sql, array $params = []): \PDOStatement
     {
         $stmt = self::pdo()->prepare($sql);
