@@ -258,6 +258,8 @@ Exemples de clés:
 - `social_instagram`: URL Instagram
 - `social_youtube`: URL YouTube
 - `whatsapp_number`: Numéro WhatsApp
+- `map_latitude` / `map_longitude`: Localisation (marqueur de la carte Contact)
+- `map_zoom`: Zoom de la carte de localisation
 
 ---
 

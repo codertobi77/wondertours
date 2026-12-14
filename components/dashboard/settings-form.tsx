@@ -10,6 +10,21 @@ import type { LucideIcon } from "lucide-react";
 import { readApiError } from "@/components/dashboard/api-error";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { TranslateButton } from "@/components/dashboard/translate-button";
+import { MapLocationPicker } from "@/components/dashboard/map-location-picker";
+import {
+  clampMapZoom,
+  coordinateToSettingValue,
+  DEFAULT_MAP_LATITUDE,
+  DEFAULT_MAP_LONGITUDE,
+  DEFAULT_MAP_ZOOM,
+  MAP_LATITUDE_KEY,
+  MAP_LONGITUDE_KEY,
+  MAP_ZOOM_KEY,
+  MAX_MAP_ZOOM,
+  MIN_MAP_ZOOM,
+  parseLatitude,
+  parseLongitude,
+} from "@/lib/map-location";
 
 interface SettingField {
   key: string;
@@ -18,10 +33,15 @@ interface SettingField {
   multiline?: boolean;
   /** Lignes du Textarea (multiligne uniquement) — défaut 3. */
   rows?: number;
+  /** Attributs des champs numériques (coordonnées, zoom). */
+  type?: string;
+  step?: string;
+  min?: string;
+  max?: string;
 }
 
 /** Groupes affichés ; l'union des clés = celles envoyées au PUT groupé. */
-const FIELD_GROUPS: { title: string; fields: SettingField[] }[] = [
+const FIELD_GROUPS: { title: string; fields: SettingField[]; wide?: boolean }[] = [
   {
     title: "Informations du site",
     fields: [
@@ -36,6 +56,39 @@ const FIELD_GROUPS: { title: string; fields: SettingField[] }[] = [
       { key: "contact_email", label: "Email", icon: Mail },
       { key: "contact_phone", label: "Téléphone", icon: Phone },
       { key: "contact_address", label: "Adresse", icon: MapPin },
+    ],
+  },
+  {
+    title: "Localisation",
+    wide: true,
+    fields: [
+      {
+        key: MAP_LATITUDE_KEY,
+        label: "Latitude",
+        icon: MapPin,
+        type: "number",
+        step: "any",
+        min: "-90",
+        max: "90",
+      },
+      {
+        key: MAP_LONGITUDE_KEY,
+        label: "Longitude",
+        icon: MapPin,
+        type: "number",
+        step: "any",
+        min: "-180",
+        max: "180",
+      },
+      {
+        key: MAP_ZOOM_KEY,
+        label: `Zoom de la carte (${MIN_MAP_ZOOM}–${MAX_MAP_ZOOM})`,
+        icon: Globe,
+        type: "number",
+        step: "1",
+        min: String(MIN_MAP_ZOOM),
+        max: String(MAX_MAP_ZOOM),
+      },
     ],
   },
   {
@@ -77,7 +130,14 @@ const ALL_KEYS = FIELD_GROUPS.flatMap((group) =>
 );
 
 export function SettingsForm({ initial }: { initial: Record<string, string> }) {
-  const [values, setValues] = useState<Record<string, string>>(initial);
+  // Localisation absente de la base (avant le premier enregistrement ou le
+  // seed) : partir des coordonnées de la carte historique du site.
+  const [values, setValues] = useState<Record<string, string>>(() => ({
+    [MAP_LATITUDE_KEY]: coordinateToSettingValue(DEFAULT_MAP_LATITUDE),
+    [MAP_LONGITUDE_KEY]: coordinateToSettingValue(DEFAULT_MAP_LONGITUDE),
+    [MAP_ZOOM_KEY]: String(DEFAULT_MAP_ZOOM),
+    ...initial,
+  }));
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<
     { type: "success" | "error"; message: string } | null
@@ -89,6 +149,27 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    // Coordonnées du marqueur : valides ou absentes, sinon on bloque l'envoi.
+    if (
+      values[MAP_LATITUDE_KEY] &&
+      parseLatitude(values[MAP_LATITUDE_KEY]) === null
+    ) {
+      setFeedback({
+        type: "error",
+        message: "Latitude invalide : nombre entre -90 et 90 attendu.",
+      });
+      return;
+    }
+    if (
+      values[MAP_LONGITUDE_KEY] &&
+      parseLongitude(values[MAP_LONGITUDE_KEY]) === null
+    ) {
+      setFeedback({
+        type: "error",
+        message: "Longitude invalide : nombre entre -180 et 180 attendu.",
+      });
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     try {
@@ -98,6 +179,9 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
         body: JSON.stringify({
           settings: ALL_KEYS.map((key) => {
             const value = values[key]?.trim();
+            if (key === MAP_ZOOM_KEY && value) {
+              return { key, value: String(clampMapZoom(value)) };
+            }
             return { key, value: value ? value : null };
           }),
         }),
@@ -118,7 +202,7 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {FIELD_GROUPS.map((group) => (
-          <Card key={group.title}>
+          <Card key={group.title} className={group.wide ? "lg:col-span-2" : undefined}>
             <CardHeader>
               <CardTitle>{group.title}</CardTitle>
             </CardHeader>
@@ -142,12 +226,35 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
                   ) : (
                     <Input
                       id={field.key}
+                      type={field.type}
+                      step={field.step}
+                      min={field.min}
+                      max={field.max}
                       value={values[field.key] ?? ""}
                       onChange={(e) => update(field.key, e.target.value)}
                     />
                   )}
                 </div>
               ))}
+              {group.title === "Localisation" && (
+                <MapLocationPicker
+                  latitude={parseLatitude(values[MAP_LATITUDE_KEY])}
+                  longitude={parseLongitude(values[MAP_LONGITUDE_KEY])}
+                  zoom={clampMapZoom(values[MAP_ZOOM_KEY])}
+                  disabled={saving}
+                  onChange={({ latitude, longitude, zoom }) => {
+                    update(
+                      MAP_LATITUDE_KEY,
+                      coordinateToSettingValue(latitude)
+                    );
+                    update(
+                      MAP_LONGITUDE_KEY,
+                      coordinateToSettingValue(longitude)
+                    );
+                    update(MAP_ZOOM_KEY, String(zoom));
+                  }}
+                />
+              )}
               {group.title === "Informations du site" && (
                 <TranslateButton
                   fields={{ site_description: values.site_description ?? "" }}

@@ -140,7 +140,7 @@ Soumission du formulaire public « Laisser un témoignage » (page `/temoignages
 ### Paramètres publics
 
 #### `GET /api/settings`
-Liste blanche stricte de paramètres publics pour l'export statique du frontend (enveloppe de pagination standard) : seules les clés `founder_bio_fr` / `founder_bio_en` sont exposées sans session — rien d'autre de la table `settings`. Ces biographies sont pilotées depuis `/dashboard/settings` (cf. « Paramètres » ci-dessous).
+Liste blanche stricte de paramètres publics pour l'export statique du frontend (enveloppe de pagination standard) : biographies du fondateur, infos du site/de contact/de réseaux sociaux et localisation de la carte (`map_latitude`, `map_longitude`, `map_zoom`) sont exposées sans session — rien d'autre de la table `settings`. Ces paramètres sont pilotés depuis `/dashboard/settings` (cf. « Paramètres » ci-dessous) ; la page Contact reconstruit son iframe Google Maps depuis `map_*`.
 
 ---
 
@@ -285,6 +285,8 @@ Codes : `201` à la création, `404` si l'id n'existe pas, `409` si contrainte d
 (1 à 100 entrées.)
 
 Clés de contenu : `founder_bio_fr` / `founder_bio_en` — biographie du fondateur affichée sur `/a-propos` (sauts de ligne conservés ; vide → texte statique de repli).
+
+Clés de localisation : `map_latitude` / `map_longitude` / `map_zoom` — position du marqueur de la carte Google Maps de la page Contact, déplacée dans le dashboard (groupe « Localisation » : marqueur glissable sur l'iframe, conversion pixels → coordonnées en Web Mercator) puis enregistrée ici ; absentes → embed statique historique (`SITE_CONFIG.map.embedUrl`).
 
 ### Médiathèque
 

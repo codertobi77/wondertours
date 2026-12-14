@@ -544,6 +544,9 @@ final class PublicApi
             'social_instagram',
             'social_youtube',
             'whatsapp_number',
+            'map_latitude',
+            'map_longitude',
+            'map_zoom',
         ];
         $keyCol = Db::driver() === 'pgsql' ? '"key"' : '`key`';
         $where = 't.' . $keyCol . ' IN (' . implode(', ', array_fill(0, count($whitelist), '?')) . ')';

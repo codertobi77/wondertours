@@ -14,6 +14,7 @@
 "use server";
 
 import { SITE_CONFIG, SERVICES, DESTINATIONS } from "@/lib/constants";
+import { resolveMapEmbedUrl } from "@/lib/map-location";
 import { BLOG_POSTS } from "@/lib/data/blog";
 import { CIRCUITS } from "@/lib/data/circuits";
 import { TESTIMONIALS } from "@/lib/data/testimonials";
@@ -257,6 +258,6 @@ export async function getFooterData(): Promise<FooterData> {
     founderBioEn: settings.founder_bio_en ?? "",
     founderName: SITE_CONFIG.founder.name,
     founderTitle: SITE_CONFIG.founder.title,
-    mapEmbedUrl: SITE_CONFIG.map.embedUrl,
+    mapEmbedUrl: resolveMapEmbedUrl(settings),
   };
 }

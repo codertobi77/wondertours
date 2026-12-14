@@ -9,6 +9,12 @@ import { CIRCUITS } from "../lib/data/circuits";
 import { BLOG_POSTS } from "../lib/data/blog";
 import { TESTIMONIALS } from "../lib/data/testimonials";
 import { SERVICES, DESTINATIONS, CATEGORIES, SITE_CONFIG } from "../lib/constants";
+import {
+  coordinateToSettingValue,
+  DEFAULT_MAP_LATITUDE,
+  DEFAULT_MAP_LONGITUDE,
+  DEFAULT_MAP_ZOOM,
+} from "../lib/map-location";
 import { slugify } from "../lib/slug";
 import bcrypt from "bcryptjs";
 
@@ -194,6 +200,9 @@ async function main() {
     { key: "social_instagram", value: SITE_CONFIG.links.instagram, description: "URL Instagram" },
     { key: "social_youtube", value: SITE_CONFIG.links.youtube, description: "URL YouTube" },
     { key: "whatsapp_number", value: SITE_CONFIG.links.whatsapp, description: "Lien WhatsApp" },
+    { key: "map_latitude", value: coordinateToSettingValue(DEFAULT_MAP_LATITUDE), description: "Latitude de la localisation (carte Contact)" },
+    { key: "map_longitude", value: coordinateToSettingValue(DEFAULT_MAP_LONGITUDE), description: "Longitude de la localisation (carte Contact)" },
+    { key: "map_zoom", value: String(DEFAULT_MAP_ZOOM), description: "Zoom de la carte de localisation" },
   ];
   for (const setting of settings) {
     await prisma.setting.upsert({

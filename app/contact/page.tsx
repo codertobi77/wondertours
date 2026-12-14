@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { SITE_CONFIG } from "@/lib/constants";
+import { resolveMapEmbedUrl } from "@/lib/map-location";
 import { useLanguage } from "@/contexts/language-context";
 import { Mail, Phone, MapPin, MessageCircle } from "lucide-react";
 
@@ -36,7 +37,10 @@ export default function ContactPage() {
   const [contactEmail, setContactEmail] = useState<string>(SITE_CONFIG.contact.email);
   const [contactPhone, setContactPhone] = useState<string>(SITE_CONFIG.contact.phone);
   const [contactAddress, setContactAddress] = useState<string>(SITE_CONFIG.contact.address);
-  const mapEmbedUrl = SITE_CONFIG.map.embedUrl;
+  // Carte : embed statique par défaut, remplacé par la localisation
+  // sauvegardée depuis le dashboard (map_latitude / map_longitude / map_zoom)
+  // dès que /api/settings répond.
+  const [mapEmbedUrl, setMapEmbedUrl] = useState<string>(SITE_CONFIG.map.embedUrl);
 
   // Rate limiting : max 3 soumissions par session (sessionStorage)
   const RATE_LIMIT_KEY = "contact_form_submissions";
@@ -120,7 +124,7 @@ export default function ContactPage() {
         if (map.contact_email) setContactEmail(map.contact_email);
         if (map.contact_phone) setContactPhone(map.contact_phone);
         if (map.contact_address) setContactAddress(map.contact_address);
-        // map_embed_url not in settings, keep static value
+        setMapEmbedUrl(resolveMapEmbedUrl(map));
       })
       .catch(() => {});
     return () => {
@@ -128,11 +132,9 @@ export default function ContactPage() {
     };
   }, []);
 
-  // URL de la carte : constante statique (SITE_CONFIG, lib/constants.ts).
-  // L'ancienne route /api/settings (lecture FS non persistante) a été
-  // supprimée — la gestion dynamique passe par /api/dashboard/settings
-  // (table `settings`).
-  // mapEmbedUrl from SITE_CONFIG (static)
+  // URL de la carte : construite depuis les paramètres `map_*` de la table
+  // `settings` (modifiés dans le dashboard, groupe « Localisation »), avec
+  // repli sur l'embed statique de SITE_CONFIG tant qu'ils sont absents.
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
