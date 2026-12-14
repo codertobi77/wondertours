@@ -12,10 +12,15 @@
  *                        TARGET_DATABASE_URL). Exige --force (destructif).
  *
  * Source : SOURCE_DATABASE_URL (défaut : DATABASE_URL si c'est un postgres).
- * Le schéma cible MySQL vient de prisma/migrations (provider mysql) :
- *   bunx prisma migrate deploy            (si MySQL joignable en direct)
- * ou, sinon, le SQL de `prisma migrate diff --from-empty
- * --to-schema-datamodel prisma/schema.prisma --script` importé via phpMyAdmin.
+ * Le schéma cible MySQL vient de prisma/migrations (provider mysql).
+ * La base LWS n'est en général pas joignable directement (P1001 : accès
+ * distant fermé) — voie normale : importer dans phpMyAdmin le SQL de
+ * prisma/migrations/20261124000000_mysql_init/migration.sql (ou sa
+ * régénération `prisma migrate diff --from-empty
+ * --to-schema prisma/schema.prisma --script` ; --to-schema-datamodel
+ * n'existe plus en Prisma 7), puis le fichier produit par --sql ci-dessous.
+ * La voie directe suppose `bun run db:deploy` + --import possibles,
+ * donc une base joignable depuis cette machine.
  *
  * Ne pas lancer `bun run db:seed` sur la cible après coup : le seed
  * réécrirait les paramètres (contact, localisation…) avec les valeurs

@@ -84,15 +84,24 @@ Procédure de bascule (détail dans `scripts/migrate-postgres-to-mysql.ts`) :
 
 1. **Panneau LWS** : créer une base MySQL + un utilisateur dédié ;
    noter l'hôte indiqué par le panneau.
-2. **Schéma** : soit `DATABASE_URL=mysql://… bun run db:deploy` si la base
-   LWS est joignable directement depuis votre machine, soit le SQL de
-   `bunx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script`
-   importé via phpMyAdmin.
+2. **Schéma** : la base LWS n'est en général **pas joignable directement**
+   depuis une machine externe (`P1001: Can't reach database server` —
+   accès distant fermé/IP non autorisée, comportement habituel LWS) :
+   passer par **phpMyAdmin**. Importer le SQL du schéma dans la base
+   cible, au choix :
+   - le fichier du dépôt `prisma/migrations/20261124000000_mysql_init/migration.sql`
+     (celui qu'exécute la CI sur MySQL éphémère) ;
+   - ou sa régénération Prisma 7 :
+     `bunx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`
+     (`--to-schema-datamodel` n'existe plus en Prisma 7).
+   La voie directe (`DATABASE_URL=mysql://… bun run db:deploy`) ne
+   fonctionne que si le panneau LWS autorise explicitement les
+   connexions distantes depuis votre IP.
 3. **Données** (les deux chemins vérifient les compteurs par table) :
-   - direct : `TARGET_DATABASE_URL=mysql://… bun scripts/migrate-postgres-to-mysql.ts --import --force`
-     (vide la cible puis insère tout, jointure circuits↔catégories incluse) ;
-   - via fichier : `bun scripts/migrate-postgres-to-mysql.ts --sql=/tmp/migration.sql`
-     puis import du fichier dans phpMyAdmin (schéma préalable requis).
+   - via fichier (voie LWS normale) : `bun scripts/migrate-postgres-to-mysql.ts --sql=/tmp/donnees-lws.sql`
+     puis import du fichier dans phpMyAdmin (schéma préalable requis) ;
+   - direct si la base est joignable : `TARGET_DATABASE_URL=mysql://… bun scripts/migrate-postgres-to-mysql.ts --import --force`
+     (vide la cible puis insère tout, jointure circuits↔catégories incluse).
    - `--dry-run` (lecture seule) : compteurs source pour comparer.
 4. **Ne pas relancer `bun run db:seed`** sur la cible : il réécrirait les
    paramètres (contact, localisation…) avec les valeurs statiques et
