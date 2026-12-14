@@ -70,10 +70,45 @@ Dépôt GitHub → *Settings → Secrets and variables → Actions* :
 Sans les secrets requis, le workflow échoue volontairement à la première étape
 avec la liste exacte des manquants.
 
-### 1.3 Base de données
+### 1.3 Base de données — migration Aiven PostgreSQL → MySQL LWS
 
-La base Aiven est déjà migrée et seedée (procédure : [`docs/deployment.md`](deployment.md)).
-Chaque déploiement rejoue `prisma migrate deploy` avant tout upload.
+État actuel : la production tourne sur **Aiven PostgreSQL** (le PHP
+`php-api/lib/Db.php` pilote les deux dialectes). Le schéma Prisma de
+référence (`prisma/schema.prisma`, provider mysql, migration
+`20261124000000_mysql_init`) décrit la cible MySQL. La CI ne rejoue
+**pas** `prisma migrate deploy` (retiré) : le schéma et les données se
+transfèrent une fois, manuellement, puis le déploiement ne fait que
+régénérer `config.local.php` depuis les secrets et uploader le code.
+
+Procédure de bascule (détail dans `scripts/migrate-postgres-to-mysql.ts`) :
+
+1. **Panneau LWS** : créer une base MySQL + un utilisateur dédié ;
+   noter l'hôte indiqué par le panneau.
+2. **Schéma** : soit `DATABASE_URL=mysql://… bun run db:deploy` si la base
+   LWS est joignable directement depuis votre machine, soit le SQL de
+   `bunx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script`
+   importé via phpMyAdmin.
+3. **Données** (les deux chemins vérifient les compteurs par table) :
+   - direct : `TARGET_DATABASE_URL=mysql://… bun scripts/migrate-postgres-to-mysql.ts --import --force`
+     (vide la cible puis insère tout, jointure circuits↔catégories incluse) ;
+   - via fichier : `bun scripts/migrate-postgres-to-mysql.ts --sql=/tmp/migration.sql`
+     puis import du fichier dans phpMyAdmin (schéma préalable requis).
+   - `--dry-run` (lecture seule) : compteurs source pour comparer.
+4. **Ne pas relancer `bun run db:seed`** sur la cible : il réécrirait les
+   paramètres (contact, localisation…) avec les valeurs statiques et
+   créerait des comptes en double — les comptes migrés gardent leurs
+   mots de passe hashés.
+5. **Secret GitHub** `DATABASE_URL` → URL MySQL LWS
+   (`mysql://user:pass@hote:3306/base`). `AUTH_SECRET` inchangé : les
+   sessions restent valides.
+6. **Redéployer l'API** : Actions → *Deploy PHP API LWS* → Run workflow
+   (régénère `config.local.php` depuis les secrets ; le smoke de
+   production intégré valide le contrat complet).
+7. **Valider** : login dashboard, circuits publiés, formulaire de
+   contact (crée une demande), paramètres + carte, réservation test.
+8. **Retour arrière** : remettre l'ancien secret PostgreSQL Aiven et
+   relancer le workflow — la base Aiven reste intacte non touchée
+   pendant toute la migration.
 
 ## 2. Déploiement automatique (GitHub Actions)
 
