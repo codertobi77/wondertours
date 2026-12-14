@@ -6,13 +6,13 @@
  * groupe « Localisation »). Tant qu'ils ne sont pas renseignés, on retombe
  * sur la carte statique historique (`SITE_CONFIG.map.embedUrl`).
  *
- * L'iframe Google Maps embed est cross-origin : la page hôte ne peut ni
- * lire ni déplacer le marqueur à l'intérieur. Le sélecteur du dashboard
- * superpose donc un marqueur déplaçable à l'iframe, toujours chargée
- * centrée sur les coordonnées courantes à un zoom connu : le décalage en
- * pixels du marqueur est converti en coordonnées (projection Web Mercator,
- * celle de Google Maps), puis l'iframe est rechargée centrée sur le nouveau
- * point. La page Contact construit son iframe exactement de la même façon.
+ * Les cartes (page Contact et dashboard) sont rendues avec Mapbox GL JS :
+ * marqueur réellement déplaçable côté dashboard, vue centrée sur ces
+ * coordonnées côté public (`resolveMapView`). Les conversions pixels ↔
+ * coordonnées ci-dessous (Web Mercator) restent utilisées pour les
+ * déplacements fins au clavier, indépendamment du fond de carte.
+ * L'ancien embed Google Maps (`resolveMapEmbedUrl`) ne subsiste qu'en
+ * repli pour les données footer historiques.
  */
 import { SITE_CONFIG } from "@/lib/constants";
 
@@ -140,6 +140,38 @@ export function resolveMapEmbedUrl(
 export interface LatLng {
   latitude: number;
   longitude: number;
+}
+
+/** Vue de carte résolue (coordonnées + zoom toujours valides). */
+export interface MapView extends LatLng {
+  zoom: number;
+}
+
+/**
+ * Vue à afficher depuis les paramètres sauvegardés : coordonnées `map_*`
+ * si présentes et valides, sinon celles de la carte historique
+ * (`DEFAULT_MAP_*`), zoom borné. Utilisée par les cartes Mapbox
+ * (page Contact et dashboard).
+ */
+export function resolveMapView(
+  settings: Record<string, string | null | undefined>
+): MapView {
+  return {
+    latitude: parseLatitude(settings[MAP_LATITUDE_KEY]) ?? DEFAULT_MAP_LATITUDE,
+    longitude:
+      parseLongitude(settings[MAP_LONGITUDE_KEY]) ?? DEFAULT_MAP_LONGITUDE,
+    zoom: clampMapZoom(settings[MAP_ZOOM_KEY]),
+  };
+}
+
+/** Lien « Itinéraire » vers le point (Google Maps, universel). */
+export function buildDirectionsUrl(latitude: number, longitude: number): string | null {
+  if (!isValidLatitude(latitude) || !isValidLongitude(longitude)) return null;
+  const params = new URLSearchParams({
+    api: "1",
+    destination: `${latitude},${longitude}`,
+  });
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 const TILE_SIZE = 256;

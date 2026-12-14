@@ -286,7 +286,7 @@ Codes : `201` à la création, `404` si l'id n'existe pas, `409` si contrainte d
 
 Clés de contenu : `founder_bio_fr` / `founder_bio_en` — biographie du fondateur affichée sur `/a-propos` (sauts de ligne conservés ; vide → texte statique de repli).
 
-Clés de localisation : `map_latitude` / `map_longitude` / `map_zoom` — position du marqueur de la carte Google Maps de la page Contact, déplacée dans le dashboard (groupe « Localisation » : marqueur glissable sur l'iframe, conversion pixels → coordonnées en Web Mercator) puis enregistrée ici ; absentes → embed statique historique (`SITE_CONFIG.map.embedUrl`).
+Clés de localisation : `map_latitude` / `map_longitude` / `map_zoom` — position du marqueur de la carte Mapbox de la page Contact, déplacée dans le dashboard (groupe « Localisation » : carte Mapbox GL interactive, marqueur glissable, clic pour placer, géocodeur d'adresses, styles plan/satellite et mode 3D relief + bâtiments) puis enregistrée ici ; absentes → coordonnées historiques de la carte d'origine.
 
 ### Médiathèque
 

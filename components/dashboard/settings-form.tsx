@@ -240,7 +240,7 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
                 <MapLocationPicker
                   latitude={parseLatitude(values[MAP_LATITUDE_KEY])}
                   longitude={parseLongitude(values[MAP_LONGITUDE_KEY])}
-                  zoom={clampMapZoom(values[MAP_ZOOM_KEY])}
+                  zoom={Number(values[MAP_ZOOM_KEY]) || DEFAULT_MAP_ZOOM}
                   disabled={saving}
                   onChange={({ latitude, longitude, zoom }) => {
                     update(
@@ -251,7 +251,7 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
                       MAP_LONGITUDE_KEY,
                       coordinateToSettingValue(longitude)
                     );
-                    update(MAP_ZOOM_KEY, String(zoom));
+                    update(MAP_ZOOM_KEY, String(Math.round(zoom * 100) / 100));
                   }}
                 />
               )}

@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { SITE_CONFIG } from "@/lib/constants";
 import {
+  buildDirectionsUrl,
   buildGoogleMapsEmbedUrl,
   clampMapZoom,
   DEFAULT_MAP_LATITUDE,
   DEFAULT_MAP_LONGITUDE,
+  DEFAULT_MAP_ZOOM,
   latLngFromPixelOffset,
   parseCoordinate,
   parseEmbedCoordinates,
@@ -12,6 +14,7 @@ import {
   parseLongitude,
   pixelOffsetFromLatLng,
   resolveMapEmbedUrl,
+  resolveMapView,
 } from "@/lib/map-location";
 
 const OUIDAH = { latitude: 6.3501, longitude: 2.263 };
@@ -115,6 +118,50 @@ describe("resolveMapEmbedUrl", () => {
         map_zoom: "abc",
       })
     ).toContain("z=15");
+  });
+});
+
+describe("resolveMapView (cartes Mapbox)", () => {
+  test("paramètres map_* valides → vue exacte", () => {
+    expect(
+      resolveMapView({
+        map_latitude: "6.3501",
+        map_longitude: "2.263",
+        map_zoom: "17",
+      })
+    ).toEqual({ latitude: 6.3501, longitude: 2.263, zoom: 17 });
+  });
+
+  test("absents → coordonnées historiques et zoom par défaut", () => {
+    expect(resolveMapView({})).toEqual({
+      latitude: DEFAULT_MAP_LATITUDE,
+      longitude: DEFAULT_MAP_LONGITUDE,
+      zoom: DEFAULT_MAP_ZOOM,
+    });
+  });
+
+  test("coordonnée invalide → repli par coordonnée, zoom borné", () => {
+    const view = resolveMapView({
+      map_latitude: "abc",
+      map_longitude: "2.263",
+      map_zoom: "99",
+    });
+    expect(view.latitude).toBe(DEFAULT_MAP_LATITUDE);
+    expect(view.longitude).toBe(2.263);
+    expect(view.zoom).toBe(19);
+  });
+});
+
+describe("buildDirectionsUrl", () => {
+  test("lien itinéraire vers le point", () => {
+    expect(buildDirectionsUrl(6.3501, 2.263)).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=6.3501%2C2.263"
+    );
+  });
+
+  test("coordonnées invalides → null", () => {
+    expect(buildDirectionsUrl(91, 2)).toBeNull();
+    expect(buildDirectionsUrl(6, Number.NaN)).toBeNull();
   });
 });
 

@@ -99,6 +99,7 @@ Puis redéployer Vercel (push ou *Redeploy*).
 ### 3.2 Autres variables
 
 - `APP_URL` = `https://wondertoursandservices.com` (recommandé)
+- `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` = token public Mapbox restreint aux URLs du site (recommandé en production ; à défaut, le token par défaut embarqué dans `lib/map-config.ts` est utilisé — ses URLs ne sont pas restreintes)
 
 Les secrets métier du backend (JWT, Resend, DeepL, imgBB) sont gérés côté Render. N’ajouter sur Vercel que ce dont le frontend/build Next.js a besoin.
 

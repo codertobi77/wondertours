@@ -10,8 +10,28 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
+import dynamic from "next/dynamic";
 import { SITE_CONFIG } from "@/lib/constants";
-import { resolveMapEmbedUrl } from "@/lib/map-location";
+import {
+  buildDirectionsUrl,
+  coordinateToSettingValue,
+  resolveMapView,
+  type MapView,
+} from "@/lib/map-location";
+
+// Carte Mapbox chargée uniquement côté client, en chunk séparé, et
+// initialisée seulement quand elle approche du viewport (voir
+// components/map/wonder-map.tsx) : la page Contact ne paie ni le JS
+// ni le rendu WebGL tant que la carte n'est pas visible.
+const WonderMap = dynamic(
+  () => import("@/components/map/wonder-map").then((m) => m.WonderMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full w-full animate-pulse bg-gradient-to-br from-sky-100 via-emerald-50 to-amber-50" />
+    ),
+  }
+);
 import { useLanguage } from "@/contexts/language-context";
 import { Mail, Phone, MapPin, MessageCircle } from "lucide-react";
 
@@ -37,10 +57,10 @@ export default function ContactPage() {
   const [contactEmail, setContactEmail] = useState<string>(SITE_CONFIG.contact.email);
   const [contactPhone, setContactPhone] = useState<string>(SITE_CONFIG.contact.phone);
   const [contactAddress, setContactAddress] = useState<string>(SITE_CONFIG.contact.address);
-  // Carte : embed statique par défaut, remplacé par la localisation
-  // sauvegardée depuis le dashboard (map_latitude / map_longitude / map_zoom)
-  // dès que /api/settings répond.
-  const [mapEmbedUrl, setMapEmbedUrl] = useState<string>(SITE_CONFIG.map.embedUrl);
+  // Carte Mapbox : coordonnées historiques par défaut, remplacées par la
+  // localisation sauvegardée depuis le dashboard (map_latitude /
+  // map_longitude / map_zoom) dès que /api/settings répond.
+  const [mapView, setMapView] = useState<MapView>(() => resolveMapView({}));
 
   // Rate limiting : max 3 soumissions par session (sessionStorage)
   const RATE_LIMIT_KEY = "contact_form_submissions";
@@ -124,7 +144,7 @@ export default function ContactPage() {
         if (map.contact_email) setContactEmail(map.contact_email);
         if (map.contact_phone) setContactPhone(map.contact_phone);
         if (map.contact_address) setContactAddress(map.contact_address);
-        setMapEmbedUrl(resolveMapEmbedUrl(map));
+        setMapView(resolveMapView(map));
       })
       .catch(() => {});
     return () => {
@@ -132,9 +152,9 @@ export default function ContactPage() {
     };
   }, []);
 
-  // URL de la carte : construite depuis les paramètres `map_*` de la table
-  // `settings` (modifiés dans le dashboard, groupe « Localisation »), avec
-  // repli sur l'embed statique de SITE_CONFIG tant qu'ils sont absents.
+  // Vue de la carte : paramètres `map_*` de la table `settings` (modifiés
+  // dans le dashboard, groupe « Localisation »), avec repli sur les
+  // coordonnées historiques tant qu'ils sont absents.
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -414,17 +434,33 @@ export default function ContactPage() {
                     title={isFr ? "Notre localisation" : "Our location"}
                     align="left"
                   />
-                  <div className="rounded-2xl overflow-hidden h-64">
-                    <iframe
-                      src={mapEmbedUrl}
-                      width="100%"
-                      height="100%"
-                      style={{ border: 0 }}
-                      allowFullScreen
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                      title={isFr ? "Carte Google Maps - Wonder Tours and Services" : "Google Maps - Wonder Tours and Services"}
+                  <div className="relative h-80 overflow-hidden rounded-2xl shadow-lg ring-1 ring-black/5">
+                    <WonderMap
+                      mode="display"
+                      latitude={mapView.latitude}
+                      longitude={mapView.longitude}
+                      zoom={mapView.zoom}
+                      address={contactAddress}
+                      locale={isFr ? "fr" : "en"}
+                      className="h-full w-full"
                     />
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-4">
+                    <span className="text-xs text-text-secondary">
+                      {coordinateToSettingValue(mapView.latitude)},{" "}
+                      {coordinateToSettingValue(mapView.longitude)}
+                    </span>
+                    {buildDirectionsUrl(mapView.latitude, mapView.longitude) && (
+                      <a
+                        href={buildDirectionsUrl(mapView.latitude, mapView.longitude) ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-amber-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700"
+                      >
+                        <MapPin className="h-3.5 w-3.5" />
+                        {isFr ? "Itinéraire" : "Directions"}
+                      </a>
+                    )}
                   </div>
                 </div>
 

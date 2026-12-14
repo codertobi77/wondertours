@@ -1,0 +1,70 @@
+/* Ajustements Mapbox GL pour l'intégration Tailwind du site. */
+.mapboxgl-map {
+  font-family: inherit;
+}
+
+/*
+ * Le conteneur doit rester en absolute inset-0. Or le CSS Mapbox
+ * (non-layered) déclare `.mapboxgl-map { position: relative }`, qui bat
+ * les utilitaires Tailwind (en @layer) dans la cascade — et avec un
+ * conteneur en relative, le canvas-container statique (hauteur 0)
+ * rend tout le sous-arbre Mapbox insensible au hit-test dans le
+ * conteneur scrollable du dashboard (marqueur impossible à glisser,
+ * carte impossible à déplacer). !important restaure le positionnement
+ * prévu (vérifié par test navigateur automatisé).
+ */
+.wt-map-container {
+  position: absolute !important;
+  inset: 0 !important;
+}
+
+/* Marqueur superposé (épingle) — la pointe vise le point géographique. */
+.wt-map-marker {
+  line-height: 0;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35));
+}
+.wt-map-marker:focus-visible {
+  outline: 2px solid #d97706;
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
+.wt-map-marker--draggable {
+  cursor: grab;
+  touch-action: none;
+}
+.wt-map-marker--draggable:active {
+  cursor: grabbing;
+}
+
+/* Popup publique (page Contact) */
+.mapboxgl-popup-content {
+  border-radius: 0.75rem;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 0.25);
+}
+.wt-map-popup__title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+.wt-map-popup__address {
+  font-size: 0.8rem;
+  color: #4b5563;
+  margin: 0 0 0.5rem;
+}
+.wt-map-popup__link {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b45309;
+  text-decoration: none;
+}
+.wt-map-popup__link:hover {
+  text-decoration: underline;
+}
+.wt-map-popup__coords {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.65rem;
+  color: #9ca3af;
+}
