@@ -1,7 +1,7 @@
 # Guide d'utilisation du tableau de bord — Wonder Tours and Services
 
 > Manuel destiné à l'équipe de **Wonder Tours and Services** : administrateurs et éditeurs du back-office du site [wondertoursandservices.com](https://wondertoursandservices.com).
-> Version 2.0 — 10 décembre 2026. Ce guide décrit l'interface et les comportements réellement en vigueur (vérifiés dans le code de l'application) ; en cas de divergence avec une ancienne version, c'est celui-ci qui fait foi.
+> Version 2.1 — 16 décembre 2026. Ce guide décrit l'interface et les comportements réellement en vigueur (vérifiés dans le code de l'application) ; en cas de divergence avec une ancienne version, c'est celui-ci qui fait foi.
 
 ---
 
@@ -272,7 +272,7 @@ Menu **Catégories blog** : cartes avec couleur, slug, badge active/inactive et 
 
 Les témoignages sont les avis des voyageurs, affichés sur le site public. Deux sources :
 
-- **Les visiteurs** laissent un avis depuis la page Témoignages du site (« Partager mon témoignage »). L'avis est **publié immédiatement** (visible dès la soumission sur le site — page Témoignages et accueil — avec la **date du jour ajoutée automatiquement**, mais **pas encore « vérifié »**) et **l'équipe reçoit un email de notification**. Le texte est traduit automatiquement (DeepL) dans l'autre langue quand le service est disponible — un échec de traduction n'empêche jamais la publication.
+- **Les visiteurs** laissent un avis depuis la page Témoignages du site (« Partager mon témoignage »). L'avis est **publié immédiatement** (visible dès la soumission sur le site — page Témoignages et accueil — avec la **date du jour ajoutée automatiquement**, mais **pas encore « vérifié »**) et **l'équipe reçoit un email de notification**. Le texte est traduit automatiquement (DeepL) dans l'autre langue quand le service est disponible — un échec de traduction n'empêche jamais la publication. Dans le formulaire public, le visiteur saisit un seul champ (dans la langue de l'interface affichée) et peut prévisualiser la traduction dans l'autre langue via le bouton **« Traduire »** avant l'envoi ; la liste publique se met à jour immédiatement après la soumission, sans rechargement.
 - **Le dashboard ne propose pas de bouton « Nouveau témoignage »** dans la liste : son rôle est la **modération** des avis reçus.
 
 ### La liste et les badges
@@ -425,13 +425,14 @@ Modifiez les champs, puis **« Enregistrer les modifications »** : la confirmat
 
 > 💡 Renseignez de vrais comptes de réseaux sociaux (URL complètes, ex. `https://www.facebook.com/wondertours`) : ils apparaissent dans le pied de page du site.
 > 💡 La **biographie du fondateur** (FR/EN) se reflète sur la page « À propos » dès l'enregistrement (après actualisation de la page publique, voir §18).
+> 💡 Le **nom du site, l'URL, l'email, le téléphone et l'adresse** renseignés ici sont aussi ceux affichés dans le pied des **emails automatiques** (confirmations, réponses…) : pour changer le numéro affiché dans les emails, modifiez le champ **Téléphone** ici — aucun changement de code n'est nécessaire.
 
 
 ---
 
 ## 16. Traduction automatique en anglais (DeepL)
 
-Chaque formulaire de contenu (circuit, destination, catégories, service, article, témoignage) propose le bouton **« Traduire en anglais (DeepL) »** :
+Chaque formulaire de contenu (circuit, destination, catégories, service, article, témoignage — ainsi que la description du site et la biographie dans les Paramètres) propose le bouton **« Traduire en anglais (DeepL) »** :
 
 1. Rédigez d'abord **tous les champs français**.
 2. Cliquez sur **« Traduire en anglais (DeepL) »** et patientez (« Traduction… »). Pour un circuit, tous les textes FR (y compris programme, points forts, inclus/non inclus) partent par lots de 20 ; si un lot échoue, **rien n'est appliqué** — recommencez ou saisissez à la main.
@@ -501,6 +502,7 @@ Le site public lit le contenu du dashboard **à chaque affichage** : il n'y a pa
 | Le lien de réinitialisation est refusé | Expiré (1 h), déjà utilisé, ou URL incomplète (jeton manquant) : demandez un nouveau lien |
 | L'email de réinitialisation n'arrive pas | Vérifiez les spams ; le message à l'écran s'affiche même si l'adresse est inconnue — vérifiez l'orthographe de l'email et que le compte est actif |
 | Un élément introuvable dans une liste | Vérifiez le mot saisi dans le champ de recherche de la liste ; les listes Catégories / Catégories blog n'ont pas de recherche (§2) |
+| Un témoignage soumis n'apparaît pas sur le site | Les avis visiteurs sont publiés immédiatement : actualisez la page. S'il reste invisible, il a été masqué dans le dashboard (case « Actif » décochée, §10) |
 | Un changement n'apparaît pas sur le site public | Actualisez la page publique ; vérifiez qu'il est bien « Actif » / « Publié » (§18) |
 
 ### Besoin d'aide ?

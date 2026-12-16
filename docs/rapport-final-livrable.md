@@ -1,7 +1,7 @@
 # Rapport final de livraison — Site Wonder Tours and Services
 
 > **Projet** : site vitrine bilingue (FR/EN) de l'agence Wonder Tours and Services (Ouidah, Bénin) — [www.wondertoursandservices.com](https://www.wondertoursandservices.com)
-> **Date** : 10 décembre 2026 · **Version livrée** : `master` @ `3693032` (dépôt `github.com/codertobi77/wondertours`, public)
+> **Date** : 16 décembre 2026 (édition révisée — intègre les implémentations des 10–16 décembre : console de supervision, publication immédiate des témoignages, templates d'emails localisés alimentés par les paramètres en base) · **Version livrée** : `master` (dépôt `github.com/codertobi77/wondertours`, public)
 > **Objet du document** : périmètre livré, architecture, inventaire des intégrations tierces utilisées dans le code, et **coûts à la charge du client** (hébergement LWS Perso pris pour 1 an, services gratuits sous seuils, coûts déclenchés par la croissance du trafic).
 > Tarifs fournisseurs relevés le 10/12/2026 sur leurs pages officielles (resend.com/pricing, vercel.com/pricing, aiven.io/pricing, lws.fr) — les montants exacts des abonnements existants se vérifient dans les consoles/factures de chaque fournisseur.
 
@@ -34,12 +34,12 @@ Vercel (frontend Next.js, www.wondertoursandservices.com)
 | Module | Contenu livré |
 |---|---|
 | Site public bilingue FR/EN | Accueil, circuits (filtres/pagination), séjours, hôtels, blog, témoignages, à propos, contact — données dynamiques de l’API avec contenus EN et replis FR |
-| Dashboard (admin / éditeur / lecteur) | Statistiques, circuits, destinations, catégories, services, blog + catégories, témoignages (modération, publication immédiate des avis visiteurs), réservations (statuts + email client), demandes de contact (+ **réponse directe par email** depuis le détail), médiathèque (upload compressé, textes alternatifs), comptes utilisateurs (admin), paramètres du site |
+| Dashboard (admin / éditeur / lecteur) | Statistiques, circuits, destinations, catégories, services, blog + catégories, témoignages (modération ; avis visiteurs **publiés immédiatement avec date du jour, sans vérification préalable** — badge « vérifié » informatif), réservations (statuts + email client), demandes de contact (+ **réponse directe par email** depuis le détail, traduction DeepL optionnelle), médiathèque (upload compressé, textes alternatifs), comptes utilisateurs (admin), paramètres du site, **console de supervision** (admin : jauges/statuts Resend, DeepL, domaine, imgBB, LWS, Vercel/Aiven) |
 | Internationalisation | Tous les contenus dynamiques FR/EN (circuits, destinations, catégories, services, blog, témoignages, biographie, description du site) ; bouton « Traduire en anglais » DeepL dans tous les formulaires dashboard, le formulaire de témoignage public et les paramètres |
-| Emails automatiques localisés | Confirmations/réponses visiteurs dans la langue du formulaire ; notifications équipe en français |
+| Emails automatiques localisés | Confirmations/réponses visiteurs dans la langue du formulaire (templates FR/EN, dates localisées) ; notifications équipe en français ; coordonnées des templates (téléphone, email, adresse) lues en base (Paramètres) |
 | Divers | Conversion de devises temps réel (Frankfurter), carte Google Maps intégrée, boutons WhatsApp, SEO/robots/sitemap |
 
-Documentation associée livrée dans le dépôt : `docs/guide-dashboard.md` (manuel utilisateur v2.0), `docs/audit-complet.md` (audit + corrections appliquées), `docs/deployment-lws.md`, `docs/api.md`.
+Documentation associée livrée dans le dépôt : `docs/guide-dashboard.md` (manuel utilisateur v2.1), `docs/audit-complet.md` (audit + corrections appliquées), `docs/deployment-lws.md`, `docs/api.md`.
 
 ## 3. Inventaire des intégrations tierces utilisées
 
@@ -50,7 +50,7 @@ Chaque ligne correspond à un appel réel dans le code (vérifié par recherche 
 | **LWS Perso** (hébergement mutualisé) | Héberge l’API PHP (`api.`) ; FTP de déploiement ; certificats SSL AutoSSL ; messagerie du domaine (`contact@…` via MX LWS) | `.github/workflows/deploy-lws.yml`, `php-api/` | **1 an prépayé par le client** | Trafic et ressources de la formule mutualisée (CPU/IO plafonnés par l’hébergeur selon formule) ; sauvegardes journalières LWS incluses | **Renouvellement annuel** de la formule ; dépassement des ressources mutualisées (CPU) si l’API devient très sollicitée → formule supérieure ou VPS |
 | **Vercel** | Héberge le frontend (site + dashboard) et le proxy `/api/*` | `next.config.ts` (rewrites), `deploy-frontend.yml` | **Hobby (gratuit)** | 100 Go de transfert/mo, 1 M de requêtes CDN/mo, 1 M d’invocations de fonctions/mo, 5 000 transformations d’images/mo | **Pro à 20 $/mo** dès dépassement des quotas Hobby (bande passante surtout : pages + images locales de `public/`) ; au-delà : 1 To inclus puis ~0,15 $/Go |
 | **Aiven PostgreSQL** | Base de données (fallback actuel : contenus, utilisateurs, réservations, demandes, paramètres) | `php-api/lib/Db.php` (pilote selon schéma de l’URL) | **À vérifier en console** (Free/Developer/Hobbyist) | Free : 0 $ (1 CPU, 1 Go RAM, 1 Go stockage, sans pooling) · Developer : 5 $/mo (8 Go) · Hobbyist : dès 12 $/mo (8 Go) | Passage au palier supérieur quand stockage/connexions augmentent ; **les plans Free/Developer n’incluent pas le connection pooling** (à prévoir sous trafic) ; Aiven peut arrêter un service gratuit inutilisé — risque d’extinction à surveiller |
-| **Resend** | Emails transactionnels (confirmations, notifications, statuts, réponses, réinitialisations) | `php-api/lib/External.php` (`api.resend.com/emails`), `MailTemplates.php` | **Free** (clé API présente) | **3 000 emails/mois et 100/jour max** (pas de dépassement possible en Free : l’envoi s’arrête au quota) | **Pro 20 $/mo pour 50 000 emails/mo** (puis 35 $/mo/100k, dépassement 0,90 $/1 000) dès que le volume moyen dépasse ~100 envois/jour |
+| **Resend** | Emails transactionnels (confirmations, notifications, statuts, réponses, réinitialisations) — templates localisés FR/EN alimentés par les paramètres en base | `php-api/lib/External.php` (`api.resend.com/emails`), `MailTemplates.php` | **Free** (clé API présente) | **3 000 emails/mois et 100/jour max** (pas de dépassement possible en Free : l’envoi s’arrête au quota) | **Pro 20 $/mo pour 50 000 emails/mo** (puis 35 $/mo/100k, dépassement 0,90 $/1 000) dès que le volume moyen dépasse ~100 envois/jour |
 | **DeepL API** | Traductions : boutons dashboard, auto-traduction des témoignages, bouton du formulaire public, réponse EN optionnelle | `External::translateTexts` (`api(-free).deepl.com`), `TranslateApi`, `PublicApi::translatePublic` | **Free API** (clé présente, suffixe `:fx`) | Quota mensuel de caractères du plan gratuit (historiquement 500 000 caractères/mois — **compteur à vérifier dans la console DeepL**) ; endpoint public déjà rate-limité (10 appels/15 min/IP) | Plan API payant au-delà du quota gratuit (base mensuelle + prix par million de caractères supplémentaires — tarif à confirmer en console DeepL) |
 | **imgBB** | Hébergement distant des images uploadées via la médiathèque (URL publiques) | `External::uploadToImgBB`, `MediaApi.php` | **Gratuit** (clé API) | Uploads gratuits (32 Mo/image max) ; **pas d’API de suppression** (suppression manuelle via `delete_url` conservée en base) | Aucun coût direct ; en alternative, bascule possible sur le **stockage local LWS** (déjà implémenté : quota disque de la formule LWS) |
 | **Frankfurter** | Taux de change EUR/USD temps réel (affichage des prix convertis) | `PublicApi::exchangeRates` (`api.frankfurter.app`), sans clé | **Gratuit** | Usage raisonnable (données BCE, mises à jour quotidiennes) ; 1 appel par session visiteur concernée | Aucun (service gratuit sans clé) ; risque : indisponibilité → repli sur le taux par défaut côté client |
@@ -103,17 +103,17 @@ Hypothèses d’activité quotidienne (à adapter à vos chiffres réels) :
 
 | Service | Seuil à surveiller | Où le voir | Action au franchissement |
 |---|---|---|---|
-| Resend | 3 000 emails/mo · 100/jour (Free) ; **statut de vérification du domaine** | Console Resend → Usage / Domains | Passer Pro (20 $/mo) ; finaliser la vérification DKIM/SPF du domaine |
-| DeepL | Compteur de caractères du plan gratuit | Console DeepL → Usage | Plan API payant si dépassement récurrent |
+| Resend | 3 000 emails/mo · 100/jour (Free) ; **statut de vérification du domaine** | **Dashboard → Console** (domaine + estimation interne du mois) ; console Resend → Usage / Domains (volume exact) | Passer Pro (20 $/mo) ; finaliser la vérification DKIM/SPF du domaine |
+| DeepL | Compteur de caractères du plan gratuit | **Dashboard → Console** (jauge en %) ; console DeepL → Usage | Plan API payant si dépassement récurrent |
 | Vercel | 100 Go/mo de bande passante · 1 M de requêtes CDN | Console Vercel → Usage | Pro (20 $/mo) |
 | Aiven | Stockage (1 Go Free / 8 Go Developer), connexions, plan de l’instance | Console Aiven → facturation du service | Developer (5 $) puis Hobbyist (≥12 $) — prévoir le pooling dès que le trafic croît |
 | LWS | Date de renouvellement annuel ; quotas disque/CPU de la formule Perso | Espace client LWS | Renouvellement ou formule supérieure |
-| Domaine | Date de renouvellement `.com` | Registrar | Renouvellement annuel |
-| imgBB | Volume d’images hébergées | Compte imgBB | Bascule possible sur le stockage local LWS (déjà implémenté) |
+| Domaine | Date de renouvellement `.com` | **Dashboard → Console** (RDAP, alerte J-90/J-30 ; expiration constatée : 15/10/2027) ; registrar | Renouvellement annuel |
+| imgBB | Volume d’images hébergées | **Dashboard → Console** (comptage interne médiathèque) ; compte imgBB | Bascule possible sur le stockage local LWS (déjà implémenté) |
 
 ## 6. Risques et points d’attention au jour de la livraison
 
-1. **Livraison des emails** : le smoke de production montre que Resend refuse encore les envois de réponse (réponse 502) malgré la présence des enregistrements DKIM/SPF — le **statut « Verified » du domaine dans la console Resend** (et la validité de la clé API) reste à confirmer côté client. Tant que ce n’est pas résolu, les emails automatiques peuvent échouer silencieusement (comportement « best effort » du code : l’activité continue, l’envoi est journalisé côté serveur). Le dashboard affiche une alerte si la clé Resend est absente, mais pas si le domaine est refusé par le fournisseur.
+1. **Livraison des emails** : le smoke de production montre que Resend refuse encore les envois de réponse (réponse 502) malgré la présence des enregistrements DKIM/SPF — le **statut « Verified » du domaine dans la console Resend** (et la validité de la clé API) reste à confirmer côté client. Tant que ce n’est pas résolu, les emails automatiques peuvent échouer silencieusement (comportement « best effort » du code : l’activité continue, l’envoi est journalisé côté serveur). Le dashboard affiche une alerte si la clé Resend est absente, et la **console de supervision indique désormais le statut exact du domaine** (API Resend `GET /domains`) pour trancher ce point sans accès à la console fournisseur.
 2. **Base Aiven** : vérifier le plan exact de l’instance. Un plan gratuit peut être arrêté par Aiven en cas d’inactivité prolongée et n’offre pas de pooling de connexions.
 3. **Hébergement mutualisé LWS** : performances partagées ; surveiller temps de réponse de l’API en cas de pic (les pages publiques appellent l’API à chaque affichage).
 4. **Sauvegardes** : LWS annonce des sauvegardes journalières de l’hébergement ; la base Aiven bénéficie des backups du plan choisi (rétention selon plan). **Tester une restauration** au moins une fois.
@@ -123,10 +123,11 @@ Hypothèses d’activité quotidienne (à adapter à vos chiffres réels) :
 
 - [ ] Accès consoles transférés et mots de passe changés : **LWS** (hébergement + domaine), **Vercel**, **Aiven**, **Resend** (vérifier le domaine + la clé), **DeepL**, **imgBB**, **GitHub** (propriété du dépôt `codertobi77/wondertours`).
 - [ ] Secrets GitHub Actions à jour (`DATABASE_URL`, `AUTH_SECRET`, `RESEND_API_KEY`, `DEEPL_API_KEY`, `IMGBB_API_KEY`, `MAIL_FROM`, accès FTP LWS) — procédure : `docs/deployment-lws.md`.
-- [ ] Dates de renouvellement inscrites à l’agenda : hébergement LWS (annuel), nom de domaine (annuel).
+- [ ] Dates de renouvellement inscrites à l’agenda : hébergement LWS (annuel, à saisir aussi dans **Dashboard → Console** pour l’alerte d’échéance), nom de domaine (annuel, suivi automatique RDAP dans la Console).
+- [ ] Tokens optionnels posés si souhaité pour la Console en direct : `VERCEL_TOKEN`, `AIVEN_TOKEN`/`AIVEN_PROJECT`/`AIVEN_SERVICE` (secrets GitHub Actions).
 - [ ] Documentation remise à l’équipe : `docs/guide-dashboard.md` (utilisation quotidienne), `docs/audit-complet.md` (historique qualité/sécurité), `docs/api.md`.
 - [ ] Premier point de contrôle à J+30 : compteurs Resend/DeepL/Vercel/Aiven vs seuils du §5.
 
 ---
 
-*Rapport établi à partir du code livré (`master` @ `3693032`) et des tarifs publics des fournisseurs relevés le 10 décembre 2026. Les montants d’abonnements déjà souscrits (LWS 1 an, domaine, plan Aiven éventuel) sont ceux des factures du client et priment sur les tarifs publics indicatifs.*
+*Rapport établi à partir du code livré (`master`, état au 16 décembre 2026) et des tarifs publics des fournisseurs relevés le 10 décembre 2026. Les montants d’abonnements déjà souscrits (LWS 1 an, domaine, plan Aiven éventuel) sont ceux des factures du client et priment sur les tarifs publics indicatifs.*
